@@ -1,0 +1,238 @@
+[
+  {
+    "id": "aasaanbima",
+    "name": "AasaanBima",
+    "type": "Mobile design",
+    "summary": "Crop and poultry insurance for farmers",
+    "description": "How can a farmer tell what a policy will protect? I designed a mobile journey that starts with the farm, brings costs and exclusions into view, and makes it easy to ask for help by voice, photo or a local visit.",
+    "link": "https://www.behance.net/gallery/260750765/AasaanBima",
+    "images": [
+      {
+        "src": "/cases/aasaanbima/01.webp",
+        "width": 1600,
+        "height": 1200,
+        "alt": "Cover"
+      },
+      {
+        "src": "/cases/aasaanbima/02.webp",
+        "width": 1600,
+        "height": 1200,
+        "alt": "Design brief"
+      },
+      {
+        "src": "/cases/aasaanbima/03.webp",
+        "width": 1600,
+        "height": 1200,
+        "alt": "Farmer personas"
+      },
+      {
+        "src": "/cases/aasaanbima/04.webp",
+        "width": 1600,
+        "height": 1200,
+        "alt": "User journeys"
+      },
+      {
+        "src": "/cases/aasaanbima/05.webp",
+        "width": 1600,
+        "height": 1200,
+        "alt": "Wireframes"
+      },
+      {
+        "src": "/cases/aasaanbima/06.webp",
+        "width": 1600,
+        "height": 1200,
+        "alt": "Visual identity"
+      },
+      {
+        "src": "/cases/aasaanbima/07.webp",
+        "width": 1600,
+        "height": 1200,
+        "alt": "Language and login"
+      },
+      {
+        "src": "/cases/aasaanbima/08.webp",
+        "width": 1600,
+        "height": 1200,
+        "alt": "Farm profile"
+      },
+      {
+        "src": "/cases/aasaanbima/09.webp",
+        "width": 1600,
+        "height": 1200,
+        "alt": "Reviewing cover"
+      },
+      {
+        "src": "/cases/aasaanbima/10.webp",
+        "width": 1600,
+        "height": 1200,
+        "alt": "Home in the field"
+      },
+      {
+        "src": "/cases/aasaanbima/11.webp",
+        "width": 1600,
+        "height": 1200,
+        "alt": "Learning"
+      },
+      {
+        "src": "/cases/aasaanbima/12.webp",
+        "width": 1600,
+        "height": 1200,
+        "alt": "Crop support"
+      },
+      {
+        "src": "/cases/aasaanbima/13.webp",
+        "width": 1600,
+        "height": 1200,
+        "alt": "Booking a visit"
+      },
+      {
+        "src": "/cases/aasaanbima/14.webp",
+        "width": 1600,
+        "height": 1200,
+        "alt": "Closing"
+      }
+    ]
+  },
+  {
+    "id": "jetsetgo",
+    "name": "JetSetGo",
+    "type": "Web & mobile",
+    "summary": "Travel planning across screens",
+    "description": "I designed JetSetGo to bring trip planning and bookings together. The desktop layout gives travellers room to compare options, while the phone experience keeps trip details close at hand on the move.",
+    "link": "https://www.behance.net/gallery/203381287/JetSetGo-A-Travel-WebApp-(UIUX-Design)",
+    "images": [
+      {
+        "src": "/cases/jetsetgo/JetSetGo-01.webp",
+        "width": 1400,
+        "height": 1050,
+        "alt": "Laptop cover"
+      },
+      {
+        "src": "/cases/jetsetgo/JetSetGo-02.webp",
+        "width": 1400,
+        "height": 235,
+        "alt": "Wordmark"
+      },
+      {
+        "src": "/cases/jetsetgo/JetSetGo-03.webp",
+        "width": 1400,
+        "height": 1050,
+        "alt": "Mobile launch"
+      },
+      {
+        "src": "/cases/jetsetgo/JetSetGo-04.webp",
+        "width": 1400,
+        "height": 777,
+        "alt": "About"
+      },
+      {
+        "src": "/cases/jetsetgo/JetSetGo-05.webp",
+        "width": 1400,
+        "height": 949,
+        "alt": "Phone mockup"
+      },
+      {
+        "src": "/cases/jetsetgo/JetSetGo-06.webp",
+        "width": 1400,
+        "height": 2115,
+        "alt": "Project overview"
+      },
+      {
+        "src": "/cases/jetsetgo/JetSetGo-07.webp",
+        "width": 1400,
+        "height": 1050,
+        "alt": "Tablet preview"
+      },
+      {
+        "src": "/cases/jetsetgo/JetSetGo-08.webp",
+        "width": 1400,
+        "height": 1598,
+        "alt": "User flow"
+      },
+      {
+        "src": "/cases/jetsetgo/JetSetGo-09.webp",
+        "width": 1400,
+        "height": 949,
+        "alt": "Mobile interface"
+      },
+      {
+        "src": "/cases/jetsetgo/JetSetGo-10.webp",
+        "width": 1400,
+        "height": 1240,
+        "alt": "Typography"
+      },
+      {
+        "src": "/cases/jetsetgo/JetSetGo-11.webp",
+        "width": 1400,
+        "height": 933,
+        "alt": "Device study"
+      },
+      {
+        "src": "/cases/jetsetgo/JetSetGo-12.webp",
+        "width": 1400,
+        "height": 2858,
+        "alt": "Grid system"
+      },
+      {
+        "src": "/cases/jetsetgo/JetSetGo-13.webp",
+        "width": 1400,
+        "height": 958,
+        "alt": "Booking interface"
+      },
+      {
+        "src": "/cases/jetsetgo/JetSetGo-14.webp",
+        "width": 1400,
+        "height": 1902,
+        "alt": "Colour palette"
+      },
+      {
+        "src": "/cases/jetsetgo/JetSetGo-15.webp",
+        "width": 1400,
+        "height": 1042,
+        "alt": "Mobile layouts"
+      },
+      {
+        "src": "/cases/jetsetgo/JetSetGo-16.webp",
+        "width": 1400,
+        "height": 1042,
+        "alt": "Trip search"
+      },
+      {
+        "src": "/cases/jetsetgo/JetSetGo-17.webp",
+        "width": 1400,
+        "height": 1050,
+        "alt": "Desktop workspace"
+      },
+      {
+        "src": "/cases/jetsetgo/JetSetGo-18.webp",
+        "width": 1400,
+        "height": 1042,
+        "alt": "Mobile preview"
+      },
+      {
+        "src": "/cases/jetsetgo/JetSetGo-19.webp",
+        "width": 1400,
+        "height": 1050,
+        "alt": "Web application"
+      },
+      {
+        "src": "/cases/jetsetgo/JetSetGo-20.webp",
+        "width": 1400,
+        "height": 1051,
+        "alt": "Phone detail"
+      },
+      {
+        "src": "/cases/jetsetgo/JetSetGo-21.webp",
+        "width": 1400,
+        "height": 1050,
+        "alt": "Tablet interface"
+      },
+      {
+        "src": "/cases/jetsetgo/JetSetGo-22.webp",
+        "width": 1400,
+        "height": 1042,
+        "alt": "Mobile screens"
+      }
+    ]
+  }
+]

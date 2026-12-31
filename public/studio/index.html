@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow,noarchive" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'"
+    />
+    <title>ru.b — Project studio</title>
+    <link rel="stylesheet" href="/studio/desk.css" />
+  </head>
+  <body>
+    <div class="halo"></div>
+    <header>
+      <a href="/">ru.b</a><span>Project studio</span
+      ><button id="lock" hidden>Lock studio ↗</button>
+    </header>
+    <main>
+      <section id="gate">
+        <div class="orbit" aria-hidden="true">
+          <i>✳</i><i>◩</i><i>✦</i><i>◒</i>
+        </div>
+        <form id="login" autocomplete="off">
+          <small>RUPAK BERA &nbsp; / &nbsp; PRIVATE</small>
+          <h1>Welcome back.</h1>
+          <p>
+            Unlock publishing with a fine-grained GitHub token for
+            <b>rupak-design</b>. Give only this repository Contents read and
+            write access.
+          </p>
+          <label
+            >GitHub token<input
+              type="password"
+              id="token"
+              required
+              autocomplete="off"
+              placeholder="github_pat_…"
+          /></label>
+          <button class="primary">Unlock studio &nbsp; ↗</button>
+          <p class="note">
+            Sent directly to GitHub. Kept in this tab’s memory until you lock or
+            reload.
+          </p>
+        </form>
+      </section>
+      <section id="desk" hidden>
+        <div class="bar">
+          <h1>Projects</h1>
+          <select aria-label="Choose project" id="which"></select>
+        </div>
+        <div class="split">
+          <form id="editor">
+            <div class="pair">
+              <label
+                >Name<input
+                  id="project"
+                  required
+                  maxlength="50"
+                  placeholder="Project name" /></label
+              ><label
+                >Discipline<input
+                  id="category"
+                  required
+                  maxlength="32"
+                  placeholder="UI/UX"
+              /></label>
+            </div>
+            <label
+              >Hover preview<input
+                id="tagline"
+                maxlength="78"
+                required
+                placeholder="A short line about the project"
+            /></label>
+            <label
+              >Project story<textarea
+                id="story"
+                rows="5"
+                maxlength="2000"
+                required
+                placeholder="What did you design and why?"
+              ></textarea>
+            </label>
+            <label id="drop"
+              >Drop images or tap to browse<input
+                type="file"
+                multiple
+                id="picker"
+                accept="image/jpeg,image/png,image/webp"
+              /><span
+                >JPG, PNG or WebP · First image becomes the cover</span
+              ></label
+            >
+            <div id="list"></div>
+            <button class="primary" id="publish">Publish to website ↗</button>
+            <p class="note">
+              Images and text will be public on GitHub and your site. Publishing
+              creates one commit and starts deployment.
+            </p>
+          </form>
+          <aside>
+            <div id="preview">
+              <div id="badge"></div>
+              <strong id="caption"></strong>
+            </div>
+            <div class="bar">
+              <b>Folder icon</b><button id="shuffle">Shuffle ↻</button>
+            </div>
+            <div id="marks"></div>
+            <div id="colors"></div>
+            <img id="cover" alt="Cover preview" hidden />
+          </aside>
+        </div>
+      </section>
+      <div id="status" role="status" hidden></div>
+    </main>
+    <script src="/studio/desk.js" defer></script>
+  </body>
+</html>

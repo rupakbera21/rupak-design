@@ -1,0 +1,120 @@
+.art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.works .grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.works .grid .art {
+  aspect-ratio: 4/3;
+}
+.works .grid a,
+.story,
+.turn,
+.file .caption {
+  overflow-wrap: anywhere;
+}
+.file small {
+  max-width: 125px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.detail.journal {
+  padding: clamp(92px, 14vh, 165px) 3vw 7vh;
+  text-align: left;
+}
+.journal .story,
+.journal .turn {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  margin: 7vh 0;
+}
+.journal .story > div {
+  min-width: 0;
+}
+.journal .story > div:last-child {
+  width: min(39vw, 600px);
+  flex-shrink: 0;
+}
+.journal .story h1 {
+  font-size: clamp(48px, 7vw, 132px);
+  letter-spacing: -0.064em;
+  line-height: 1;
+  margin: 0.14em 0;
+}
+.journal .story p {
+  color: #38475a;
+  font-size: clamp(17px, 1.5vw, 28px);
+  line-height: 1.38;
+  margin: 0 0 1em;
+  white-space: pre-line;
+}
+.story a {
+  border-bottom: 1px solid;
+}
+.journal .pages {
+  border-radius: clamp(10px, 1.5vw, 30px);
+  overflow: hidden;
+  max-width: 1600px;
+  margin: auto;
+  background: #ffffff60;
+}
+.pages img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.journal .turn a {
+  max-width: 65%;
+  white-space: normal;
+}
+@media (max-width: 760px) {
+  .works .grid {
+    grid-template-columns: 1fr;
+  }
+  .journal .story {
+    display: block;
+    margin: 4vh 0;
+  }
+  .journal .story > div:last-child {
+    width: 100%;
+    margin-top: 22px;
+  }
+  .file small {
+    max-width: 93px;
+  }
+}
+#sky main .more-files {
+  position: absolute;
+  bottom: 2%;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 30px;
+  background: white;
+  padding: 9px 15px;
+  z-index: 6;
+  pointer-events: auto;
+  font-size: 13px;
+}
+@media (max-width: 760px) {
+  #sky main .more-files {
+    top: 69px;
+    bottom: auto;
+    left: 50%;
+    padding: 5px 11px;
+    font-size: 11px;
+  }
+}
+.grid .art,
+.file .art {
+  overflow: hidden;
+}
+.grid .art img,
+.file .art img {
+  min-height: 0;
+  min-width: 0;
+}

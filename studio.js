@@ -26,7 +26,7 @@ export function studioFinish(material, shift) {
       float edgeLight=exp(-dot(strip,strip))*smoothstep(-.6,.25,R.z);
       float broad=pow(max(dot(R,normalize(vec3(-.51,.6,.66))),0.),10.);
       float rim=pow(1.-clamp(dot(N,V),0.,1.),3.);
-      float glaze=(.64*keyLight+.22*edgeLight+.085*broad+.085*rim);
+      float glaze=(.73*keyLight+.25*edgeLight+.10*broad+.094*rim);
       outgoingLight+=vec3(.94,.97,1.)*glaze*mix(.6,1.,skin);
       #include <opaque_fragment>
     `,

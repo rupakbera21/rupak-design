@@ -208,8 +208,132 @@ const projects = ["✳", "◒", "✦", "◩", "✺", "◈"].map((mark, i) => ({
     ";--ink:" +
     ["white", "#151515", "white", "#679342", "white", "white"][i],
 }));
+import catalog from "./portfolio.json";
+import "./gallery.css";
+function escapeHtml(s) {
+  return String(s).replace(
+    /[&<>"']/g,
+    (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
+        c
+      ],
+  );
+}
+function picture(image, index, alt = image.alt) {
+  return (
+    "<img " +
+    (index > 1 ? 'loading="lazy" ' : "") +
+    'decoding="async" width="' +
+    image.width +
+    '" height="' +
+    image.height +
+    '" src="' +
+    escapeHtml(image.src) +
+    '" alt="' +
+    escapeHtml(alt) +
+    '">'
+  );
+}
+const published = catalog.map((p, i) => ({
+  ...p,
+  name: escapeHtml(p.name),
+  summary: escapeHtml(p.summary),
+  type: escapeHtml(p.type),
+  slot: i < 2 ? i : i + 4,
+}));
+projects.splice(
+  0,
+  2,
+  ...published.slice(0, 2).map((p, i) => ({ ...projects[i], ...p })),
+);
+for (const p of published.slice(2))
+  projects.push({ ...p, style: "--bg:" + p.bg + ";--ink:" + p.ink });
 const art = (p) =>
-  '<div class="art" style="' + p.style + '">' + p.mark + "</div>";
+  '<div class="art" style="' +
+  p.style +
+  '">' +
+  (p.images ? picture(p.images[0], 0, "") : p.mark) +
+  "</div>";
+// Leave all six authored positions intact. Fill gaps outside the portrait first.
+function scatter(el, coords, narrow) {
+  const W = el.clientWidth,
+    H = el.clientHeight;
+  const used = coords.map((p, i) => positions.get(i) || p);
+  const slots = [];
+  if (desktopPage === 0) homeCapacity = null;
+  else if (homeCapacity !== null) {
+    for (let i = 6; i < 6 + homeCapacity; i++) {
+      slots.push(i);
+      coords[i] = [0, 0];
+    }
+  }
+  for (let i = 6; i < projects.length && homeCapacity === null; i++) {
+    let chosen,
+      score = 0;
+    for (let j = 0; j < 400; j++) {
+      const x = (narrow ? 47 : 60) + Math.random() * (W - (narrow ? 94 : 120)),
+        y = 110 + Math.random() * (H - 205);
+      if (
+        !narrow &&
+        Math.abs(x - W / 2) < Math.min(W * 0.27, H * 0.27) + 38 &&
+        y > H * 0.22 &&
+        y < H * 0.8
+      )
+        continue;
+      if (
+        narrow &&
+        y > H * 0.29 &&
+        y < H * 0.76 &&
+        (Math.abs(x - W / 2) < Math.min(W * 0.29, H * 0.135) + 35 ||
+          y < H * 0.44 ||
+          y > H * 0.59)
+      )
+        continue;
+      const gap = Math.min(
+        ...used.map(([u, v]) =>
+          Math.max(
+            Math.abs((u * W) / 100 - x) / (narrow ? 105 : 138),
+            Math.abs((v * H) / 100 - y) / (narrow ? 84 : 123),
+          ),
+        ),
+      );
+      if (gap > 1 && gap > score) {
+        chosen = [(100 * x) / W, (100 * y) / H];
+        score = gap;
+      }
+    }
+    if (!chosen) break;
+    slots.push(i);
+    used.push(chosen);
+    coords[i] = chosen;
+  }
+  if (homeCapacity === null) homeCapacity = slots.length;
+  // Keep overflow accessible on another desktop, preserving the original six.
+  if (slots.length < projects.length - 6) {
+    const rest = projects.map((_, i) => i).filter((i) => i >= 6 && !coords[i]);
+    const total = 1 + Math.ceil(rest.length / 6);
+    const page = desktopPage % total;
+    if (page) {
+      const available = coords.slice(0, 6).sort(() => Math.random() - 0.5);
+      coords.fill(null);
+      rest
+        .slice((page - 1) * 6, page * 6)
+        .forEach((id, j) => (coords[id] = available[j]));
+    }
+    const more = document.createElement("button");
+    more.className = "more-files";
+    more.textContent = "Folders " + (page + 1) + " / " + total + " →";
+    more.onclick = () => {
+      desktopPage = (page + 1) % total;
+      el.cleanup?.();
+      el.cleanup = null;
+      home(el);
+    };
+    el.append(more);
+  }
+}
+let desktopPage = 0,
+  homeCapacity = null;
 let loaded = false;
 const layout =
   (Number(sessionStorage.getItem("scatter") || -1) +
@@ -295,7 +419,8 @@ function home(el) {
             [12, 80],
           ],
         ]
-  )[layout];
+  )[layout].slice();
+  scatter(el, coords, narrow);
   if (narrow) {
     el.insertAdjacentHTML(
       "beforeend",
@@ -314,6 +439,7 @@ function home(el) {
     if (e.target === el) select(null);
   };
   projects.forEach((p, i) => {
+    if (!coords[i]) return;
     const b = document.createElement("button"),
       [x, y] = positions.get(i) || coords[i];
     b.className = "file" + (y < 35 ? " low" : "");
@@ -328,9 +454,9 @@ function home(el) {
       "vw;--dy:" +
       (55 - y) +
       "vh;--delay:" +
-      (260 + i * 70) +
+      (260 + Math.min(i, 9) * 70) +
       "ms";
-    b.style.setProperty("--fr", [-16, 14, -12, 18, -15, 12][i] + "deg");
+    b.style.setProperty("--fr", [-16, 14, -12, 18, -15, 12][i % 6] + "deg");
     b.innerHTML =
       '<span class="icon">' +
       p.mark +
@@ -340,7 +466,9 @@ function home(el) {
       art(p) +
       '<span class="caption">' +
       p.name +
-      '<em>UI/UX</em></span><span class="summary">Interaction preview</span><span class="hint">' +
+      '<em>UI/UX</em></span><span class="summary">' +
+      (p.summary || "Coming soon") +
+      '</span><span class="hint">' +
       (matchMedia("(hover:none)").matches ? "Tap again" : "Double-click") +
       " to open</span></span>";
     el.append(b);
@@ -440,13 +568,13 @@ function home(el) {
         b.classList.remove("drag");
         return;
       }
-      if (repeat) location.hash = "study-" + i;
+      if (repeat) location.hash = p.id || "study-" + i;
     };
     b.ondblclick = () => {
-      if (b.isConnected && !el.inert) location.hash = "study-" + i;
+      if (b.isConnected && !el.inert) location.hash = p.id || "study-" + i;
     };
     b.onclick = (e) => {
-      if (!e.detail) location.hash = "study-" + i;
+      if (!e.detail) location.hash = p.id || "study-" + i;
     };
   });
   if (loaded) welcome(el, true);
@@ -591,84 +719,62 @@ function works(el) {
   el.className = "works";
   el.innerHTML =
     '<p>Selected work. <span>UI/UX and interaction design.</span></p><div class="grid">' +
-    projects
+    published
       .map(
-        (p, i) =>
-          '<a href="#study-' +
-          i +
-          '">' +
-          '<div class="cover">' +
+        (p) =>
+          '<a href="#' +
+          p.id +
+          '"><div class="cover">' +
           art(p) +
           '<span aria-hidden="true">↗</span></div>' +
           p.name +
-          "<small>UI/UX</small></a>",
+          "<small>" +
+          p.type +
+          "</small></a>",
       )
       .join("") +
     "</div>";
 }
 function detail(el, i) {
-  const p = projects[i];
-  el.className = "detail";
-  const labels = ["Overview", "Interface", "Details"];
-  el.innerHTML =
-    '<button class="dark">↓ Back</button><h1>' +
-    p.name +
-    '</h1><p>UI/UX · Preview layout</p><div class="track"><div class="browser"><div class="tabs">' +
-    labels
-      .map((l, j) => '<button data-tab="' + j + '">' + l + "</button>")
-      .join("") +
-    '</div><div class="address"></div><div class="film">' +
-    labels.map((l, j) => art(projects[(i + j) % 6])).join("") +
-    '</div></div></div><a class="dark" href="#study-' +
-    ((i + 1) % 6) +
-    '">Next study ↗</a>';
+  const p = projects[i],
+    next =
+      published[
+        (published.findIndex((q) => q.id === p.id) + 1) % published.length
+      ];
+  el.className = "detail journal";
+  if (!p.images) {
+    el.innerHTML =
+      '<button class="dark">← Back</button><h1>' +
+      p.name +
+      '</h1><p>This folder is waiting for a project.</p><a class="dark" href="#works">Selected work ↗</a>';
+  } else {
+    el.innerHTML =
+      '<button class="dark">← Back</button><div class="story"><div><small>' +
+      p.type +
+      "</small><h1>" +
+      p.name +
+      "</h1></div><div><p>" +
+      escapeHtml(p.description) +
+      "</p>" +
+      (p.link
+        ? '<a target="_blank" rel="noopener noreferrer" href="' +
+          escapeHtml(p.link) +
+          '">View on Behance ↗</a>'
+        : "") +
+      '</div></div><div class="pages">' +
+      p.images
+        .map((image, j) =>
+          picture(image, j, image.alt || p.name + " • " + (j + 1)),
+        )
+        .join("") +
+      '</div><div class="turn"><button>↑ Back to top</button><a class="dark" href="#' +
+      next.id +
+      '">Next · ' +
+      next.name +
+      " ↗</a></div>";
+    el.querySelector(".turn button").onclick = () => glide(el, 0);
+  }
   el.querySelector("button").onclick = goBack;
-  const film = el.querySelector(".film"),
-    frame = film.parentElement,
-    track = frame.parentElement,
-    tabs = [...el.querySelectorAll("[data-tab]")];
-  let start, travel;
-  function sync() {
-    const y = Math.max(0, Math.min(travel, el.scrollTop - start));
-    film.style.transform = "translateY(" + -y + "px)";
-    let index = 0;
-    [...film.children].forEach((c, j) => {
-      if (
-        c.offsetTop - film.firstElementChild.offsetTop <=
-        y + frame.clientHeight * 0.35
-      )
-        index = j;
-    });
-    if (y >= travel - 3) index = 2;
-    tabs.forEach((tab, j) =>
-      tab.setAttribute("aria-pressed", String(j === index)),
-    );
-    el.querySelector(".address").textContent = p.name + " / " + labels[index];
-  }
-  function fit() {
-    start = track.offsetTop - 85;
-    travel = Math.max(1, film.offsetHeight - frame.clientHeight + 78);
-    track.style.height = frame.offsetHeight + travel + "px";
-    sync();
-  }
-  tabs.forEach(
-    (tab, j) =>
-      (tab.onclick = () =>
-        glide(
-          el,
-          start +
-            Math.min(
-              travel,
-              film.children[j].offsetTop - film.firstElementChild.offsetTop,
-            ),
-        )),
-  );
-  const obs = new ResizeObserver(fit);
-  obs.observe(frame);
-  obs.observe(film);
-  el.cleanup = () => obs.disconnect();
-  el.onscroll = sync;
-  fit();
 }
 function goBack() {
   if (history.state?.from) history.back();
@@ -678,7 +784,8 @@ let current = -1,
   previousHash = "";
 function route() {
   const key = location.hash.slice(1).toLowerCase(),
-    study = /^study-[0-5]$/.test(key);
+    slot = projects.findIndex((p, j) => p.id === key || key === "study-" + j),
+    study = slot >= 0;
   const i = study
     ? 4
     : Math.max(
@@ -701,7 +808,7 @@ function route() {
   face.className = ["", "bio", "away", "mini", "away"][i];
   face.style.top = "";
   face.style.left = "";
-  [home, about, works, contact, detail][i](el, Number(key.at(-1)));
+  [home, about, works, contact, detail][i](el, slot);
   const reduceAnimations = reduce || !old;
   if (!reduceAnimations && (i === 2 || i === 4)) {
     const entries = el.querySelectorAll(
@@ -868,6 +975,7 @@ let narrow = innerWidth <= 760;
 window.addEventListener("resize", () => {
   if (narrow !== innerWidth <= 760) {
     narrow = !narrow;
+    desktopPage = 0;
     positions.clear();
     menu(false);
     if (current === 0) {
