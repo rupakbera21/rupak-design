@@ -82,6 +82,9 @@ const projects = ["✳", "◒", "✦", "◩", "✺", "◈"].map((mark, i) => ({
 const art = (p) =>
   '<div class="art" style="' + p.style + '">' + p.mark + "</div>";
 let loaded = false;
+const layout = (Number(sessionStorage.getItem("scatter") || -1) + 1) % 4;
+sessionStorage.setItem("scatter", layout);
+const positions = new Map();
 function home(el) {
   el.innerHTML =
     '<div class="bubble">loading 0%</div><div class="intro"></div>';
@@ -113,7 +116,7 @@ function home(el) {
   };
   projects.forEach((p, i) => {
     const b = document.createElement("button"),
-      [x, y] = coords[i];
+      [x, y] = positions.get(i) || coords[(i + layout) % 6];
     b.className = "file" + (y < 35 ? " low" : "");
     b.style.cssText =
       p.style +
@@ -137,6 +140,22 @@ function home(el) {
       art(p) +
       "</span>";
     el.append(b);
+    const align = () => {
+      const half = b.querySelector(".peek").offsetWidth / 2 + 6;
+      const center = Math.max(
+        half,
+        Math.min(el.clientWidth - half, b.offsetLeft),
+      );
+      b.querySelector(".peek").style.left =
+        center - b.offsetLeft + b.offsetWidth / 2 + "px";
+      b.classList.toggle("low", b.offsetTop < 210);
+    };
+    b.onpointerenter = align;
+    b.onfocus = align;
+    b.onpointercancel = () => {
+      drag = null;
+      b.classList.remove("drag");
+    };
     let drag,
       last = 0;
     b.onpointerdown = (e) => {
@@ -159,6 +178,11 @@ function home(el) {
     b.onpointerup = () => {
       drag = null;
       if (b.classList.contains("drag")) {
+        positions.set(i, [
+          (100 * b.offsetLeft) / el.clientWidth,
+          (100 * b.offsetTop) / el.clientHeight,
+        ]);
+        align();
         last = 0;
         b.classList.remove("drag");
         return;
@@ -227,13 +251,31 @@ function detail(el, i) {
   el.innerHTML =
     '<button class="dark">↓ Back</button><h1>' +
     p.name +
-    '</h1><p>UI/UX · Preview layout</p><div class="browser"><div>● &nbsp;● &nbsp;●</div>' +
+    '</h1><p>UI/UX · Preview layout</p><div class="track"><div class="browser"><div>● &nbsp;● &nbsp;●</div>' +
+    '<div class="film">' +
     art(p) +
     art(projects[(i + 1) % 6]) +
-    '</div><a class="dark" href="#study-' +
+    '</div></div></div><a class="dark" href="#study-' +
     ((i + 1) % 6) +
     '">Next study ↗</a>';
   el.querySelector("button").onclick = goBack;
+  const film = el.querySelector(".film"),
+    frame = film.parentElement,
+    track = frame.parentElement;
+  el.onscroll = () => {
+    const progress = Math.max(
+      0,
+      Math.min(
+        1,
+        (el.scrollTop - track.offsetTop + 85) /
+          (track.offsetHeight - frame.offsetHeight),
+      ),
+    );
+    film.style.transform =
+      "translateY(" +
+      -progress * (film.offsetHeight - frame.clientHeight + 48) +
+      "px)";
+  };
 }
 function goBack() {
   if (history.state?.from) history.back();

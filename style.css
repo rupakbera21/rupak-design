@@ -563,3 +563,38 @@ a.msg {
     top: calc(27vh + 1.08em + 44px);
   }
 }
+.grid .art {
+  margin-bottom: 12px;
+}
+.track {
+  height: 155vh;
+  margin: 5vh auto;
+}
+.track .browser {
+  position: sticky;
+  top: 85px;
+  height: min(65vw, 70vh);
+  overflow: hidden;
+  margin: auto;
+}
+.track .browser > div:first-child {
+  position: relative;
+  top: 0;
+  z-index: 1;
+  height: 48px;
+}
+.film .art {
+  aspect-ratio: auto;
+  height: min(62vw, 68vh);
+}
+@media (max-width: 700px) {
+  .track {
+    height: 100vh;
+  }
+  .track .browser {
+    height: 72vw;
+  }
+  .film .art {
+    height: 65vw;
+  }
+}

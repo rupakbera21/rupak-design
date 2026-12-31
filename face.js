@@ -42,7 +42,9 @@ export async function portrait(progress) {
     x = (e.clientX / innerWidth) * 2 - 1;
     y = (e.clientY / innerHeight) * 2 - 1;
   });
-  box.onpointerdown = () => {
+  box.onpointerdown = (e) => {
+    x = (e.clientX / innerWidth) * 2 - 1;
+    y = (e.clientY / innerHeight) * 2 - 1;
     tap = performance.now() / 1000;
     down = true;
   };
@@ -68,29 +70,38 @@ export async function portrait(progress) {
           m.morphTargetInfluences[m.morphTargetDictionary[key]] = value;
     }
     renderer.render(scene, camera);
-    if (down || k > 0.4) {
+    if (!reduce && (down || k > 0.2)) {
       const r = box.getBoundingClientRect(),
         a = (((innerWidth * (x + 1)) / 2 - r.left) * size) / r.width,
         b = (((innerHeight * (y + 1)) / 2 - r.top) * size) / r.height;
-      box.style.setProperty("filter", "none");
       const ctx = document.querySelector("#dust").getContext("2d"),
-        s = r.width / size;
-      for (let i = 0; i < 95; i++) {
-        let u = Math.floor((a + Math.random() * 180 - 90) / 18) * 18,
-          v = Math.floor((b + Math.random() * 180 - 90) / 18) * 18;
-        if (Math.hypot(u - a, v - b) < (down ? 80 : k * 100))
-          ctx.drawImage(
-            canvas,
-            u,
-            v,
-            2,
-            2,
-            r.left - ctx.canvas.getBoundingClientRect().left + u * s,
-            r.top - ctx.canvas.getBoundingClientRect().top + v * s,
-            19 * s,
-            19 * s,
-          );
-      }
+        bounds = ctx.canvas.getBoundingClientRect();
+      const step = size / 28,
+        cell = r.width / 28,
+        wave = (1 - k) * 30;
+      for (let col = 0; col < 28; col++)
+        for (let row = 0; row < 28; row++) {
+          const u = col * step,
+            v = row * step,
+            d = Math.hypot(u - a, v - b) / step;
+          const edge = Math.min(Math.abs(d - wave), Math.abs(d - wave + 5));
+          if (
+            (down && d < 3 + Math.random() * 2) ||
+            (edge < 1.75 && Math.random() < k * 0.87)
+          ) {
+            ctx.drawImage(
+              canvas,
+              u,
+              v,
+              2,
+              2,
+              r.left - bounds.left + col * cell,
+              r.top - bounds.top + row * cell,
+              cell + 1,
+              cell + 1,
+            );
+          }
+        }
     }
     if (!reduce) requestAnimationFrame(render);
   }
