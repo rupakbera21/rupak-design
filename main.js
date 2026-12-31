@@ -63,7 +63,8 @@ function clock() {
 }
 clock();
 setInterval(clock, 10000);
-let emitter,
+let movedAt = 0,
+  emitter,
   target,
   lastFrame = 0;
 const pixels = new Map(),
@@ -80,7 +81,7 @@ function distribute(x, y, n, radius) {
       x: u,
       y: v,
       start: performance.now(),
-      alpha: 0.06 + Math.random() * 0.16,
+      alpha: 0.45 + Math.random() * 0.55,
     });
   }
 }
@@ -90,6 +91,7 @@ function local(e) {
 }
 onpointermove = (e) => {
   if (reduce || e.pointerType === "touch") return;
+  movedAt = performance.now();
   target = local(e);
   emitter ??= { ...target };
 };
@@ -106,6 +108,7 @@ onpointerdown = (e) => {
     return;
   const p = local(e);
   rings.push({ ...p, start: performance.now() });
+  fog.push({ ...p, start: performance.now(), dx: 0, dy: 0 });
   distribute(p.x, p.y, 40, 40);
 };
 function paint(t) {
@@ -114,7 +117,7 @@ function paint(t) {
     dust.height = main.clientHeight;
   }
   ctx.clearRect(0, 0, dust.width, dust.height);
-  const factor = 1 - 0.93 ** Math.min(4, (t - lastFrame) * 0.06);
+  const factor = 0.07;
   lastFrame = t;
   if (target) {
     const dx = target.x - emitter.x,
@@ -126,34 +129,47 @@ function paint(t) {
       distribute(
         emitter.x,
         emitter.y,
-        Math.min(120, Math.ceil(d * factor * 5)),
+        Math.min(120, Math.round(d * factor * 5)),
         175,
       );
-      if (d > 12) fog.push({ ...emitter, start: t, dx, dy });
+      if (d * factor > 2 && t - movedAt < 90)
+        fog.push({ ...emitter, start: t, dx: dx * factor, dy: dy * factor });
     }
   }
   for (let i = fog.length - 1; i >= 0; i--) {
     const f = fog[i],
-      q = (t - f.start) / 760;
-    if (q > 1) {
+      q = Math.max(0, (t - f.start) / 1000);
+    if (q >= 1) {
       fog.splice(i, 1);
       continue;
     }
-    const x = f.x + q * f.dx * 0.28,
-      y = f.y + q * f.dy * 0.28,
-      r = 60 + q * 80;
-    const haze = ctx.createRadialGradient(x, y, 0, x, y, r);
-    haze.addColorStop(0, "rgba(238,245,255," + 0.064 * (1 - q) ** 2 + ")");
-    haze.addColorStop(1, "rgba(222,233,250,0)");
+    const damp = 0.93 ** (q * 60),
+      speed = Math.hypot(f.dx, f.dy),
+      distance = (1 - damp) * 12.86;
+    const radius = (speed ? 90 + Math.min(80, speed * 3.4) : 60) + 120 * q;
+    const stretch = 1 + Math.min(1.6, speed * 0.108 * damp);
+    ctx.save();
+    ctx.translate(f.x + distance * f.dx, f.y + distance * f.dy);
+    ctx.rotate(Math.atan2(f.dy, f.dx));
+    ctx.scale(stretch, 1 / Math.sqrt(stretch));
+    const haze = ctx.createRadialGradient(0, 0, 0, 0, 0, radius);
+    haze.addColorStop(0, "#ecf3fd33");
+    haze.addColorStop(0.6, "#dee9fa18");
+    haze.addColorStop(1, "#dee9fa00");
+    ctx.globalAlpha = (1 - q) ** 2;
     ctx.fillStyle = haze;
-    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    ctx.fillRect(-radius, -radius, 2 * radius, 2 * radius);
+    ctx.restore();
   }
   ctx.fillStyle = "#103663";
   for (const [key, pt] of pixels) {
-    const life = 1 - (t - pt.start) / 480;
+    const life = pt.alpha - (t - pt.start) / 480;
     if (life <= 0) pixels.delete(key);
     else {
-      ctx.globalAlpha = pt.alpha * life;
+      ctx.globalAlpha =
+        0.18 *
+        life *
+        (0.72 + 0.28 * Math.sin(t * 0.011 + pt.x * 0.15 + pt.y * 0.217));
       ctx.fillRect(pt.x, pt.y, 3, 3);
     }
   }

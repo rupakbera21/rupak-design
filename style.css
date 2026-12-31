@@ -1061,3 +1061,34 @@ header.glass > *:not(.dark) {
     transition-duration: 0.25s, 0.65s, 0.65s, 0.4s;
   }
 }
+#face,
+#face.bio {
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.pixel-layer,
+.shard {
+  position: absolute;
+  pointer-events: none;
+}
+.pixel-layer {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.shard {
+  border-radius: 1px;
+  box-shadow: 0 1px 3px #10366340;
+}
+#dust {
+  z-index: 0;
+}
+main {
+  z-index: 1;
+}
+#face {
+  z-index: 2;
+}
+#sky:before {
+  opacity: 0.14;
+}

@@ -45,8 +45,18 @@ export function eyePass(renderer, size) {
   const quad = new T.Mesh(new T.PlaneGeometry(2, 2), material);
   quad.frustumCulled = false;
   scene.add(quad);
-  let lastPose;
+  let lastPose,
+    lastX = Infinity,
+    lastY = Infinity;
   return (model, view, x, y, blink, pose) => {
+    if (
+      pose === lastPose &&
+      Math.abs(x - lastX) < 0.0005 &&
+      Math.abs(y - lastY) < 0.0005
+    )
+      return;
+    lastX = x;
+    lastY = y;
     offset.set(x * 8.04, y * (y > 0 ? 4.025 : 1.46));
     material.uniforms.open.value = 1 - T.MathUtils.smoothstep(blink, 0, 0.48);
     if (pose !== lastPose) {
