@@ -968,7 +968,11 @@ requestAnimationFrame(loading);
 portrait(() => {})
   .catch((e) => {
     console.error(e);
-    face.textContent = "RB";
+    const still = new Image();
+    still.id = "head";
+    still.alt = "Rupak Bera";
+    still.src = "/portrait-still.webp";
+    face.replaceChildren(still);
   })
   .finally(() => (modelReady = true));
 let narrow = innerWidth <= 760;
