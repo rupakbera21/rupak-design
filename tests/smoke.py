@@ -12,5 +12,6 @@ with sync_playwright() as w:
  f.tap();f.tap();p.wait_for_selector('.detail');p.go_back();p.wait_for_selector('.ready');print('touch OK',flush=True)
  r=f.bounding_box();p.mouse.move(r['x']+20,r['y']+20);p.mouse.down();p.mouse.move(195,209,steps=4);p.mouse.up();assert f.bounding_box()['x']>130;print('drag OK',flush=True)
  for i in range(6):
+  p.locator(".burger").click()
   p.locator('nav a[href="#works"]').click();p.locator('.grid a').nth(i).click();p.wait_for_selector('.detail');assert p.url.endswith('study-'+str(i))
  print('six routes OK')

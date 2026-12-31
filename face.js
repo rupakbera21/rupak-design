@@ -1,4 +1,4 @@
-import {eyePass} from "./gaze.js";
+import { eyePass } from "./gaze.js";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
@@ -39,25 +39,42 @@ export async function portrait(progress) {
     tap = -5,
     down = false;
   const reduce = matchMedia("(prefers-reduced-motion:reduce)").matches;
-  const draw=eyePass(renderer,size), start=performance.now();
-  let last=start, moved=-Infinity, next=0, gx=0, gy=0, tx=0, ty=0;
-  function point(e){
+  const draw = eyePass(renderer, size),
+    start = performance.now();
+  let last = start,
+    moved = -Infinity,
+    next = 0,
+    gx = 0,
+    gy = 0,
+    tx = 0,
+    ty = 0;
+  function point(e) {
     x = (e.clientX / innerWidth) * 2 - 1;
     y = (e.clientY / innerHeight) * 2 - 1;
   }
-  window.addEventListener("pointermove",e=>{
+  window.addEventListener("pointermove", (e) => {
     point(e);
-    if(reduce||e.pointerType==="touch")return;
-    moved=performance.now();
-    const r=box.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height*.52;
-    const distance=Math.hypot(dx,dy)||1, scale=Math.min(distance/220,1)**.8/distance;
-    tx=dx*scale;ty=dy*scale;
-    const tilt=T.MathUtils.clamp(dx*2/innerWidth,-1,1);
-    canvas.style.rotate=tilt*3+"deg";
-    canvas.style.translate=tilt*9+"px "+T.MathUtils.clamp(dy*2/innerHeight,-1,1)*6+"px";
+    if (reduce || e.pointerType === "touch") return;
+    moved = performance.now();
+    const r = box.getBoundingClientRect(),
+      dx = e.clientX - r.left - r.width / 2,
+      dy = e.clientY - r.top - r.height * 0.52;
+    const distance = Math.hypot(dx, dy) || 1,
+      scale = Math.min(distance / 220, 1) ** 0.8 / distance;
+    tx = dx * scale;
+    ty = dy * scale;
+    const tilt = T.MathUtils.clamp((dx * 2) / innerWidth, -1, 1);
+    canvas.style.rotate = tilt * 3 + "deg";
+    canvas.style.translate =
+      tilt * 9 +
+      "px " +
+      T.MathUtils.clamp((dy * 2) / innerHeight, -1, 1) * 6 +
+      "px";
   });
-  document.documentElement.addEventListener("pointerleave",()=>{
-    canvas.style.rotate="";canvas.style.translate="";tx=ty=0;
+  document.documentElement.addEventListener("pointerleave", () => {
+    canvas.style.rotate = "";
+    canvas.style.translate = "";
+    tx = ty = 0;
   });
   box.onpointerdown = (e) => {
     x = (e.clientX / innerWidth) * 2 - 1;
@@ -73,24 +90,43 @@ export async function portrait(progress) {
     }
     const t = ms / 1000,
       k = Math.max(0, 1 - (t - tap) / 1.1);
-    let blink=0;
-    if(!reduce){
-      if(ms-moved>6000 && ms>next){
-        const rest=Math.random()<.35;
-        tx=rest?0:Math.random()*2-1;ty=rest?0:Math.random()*1.2-.6;
-        next=ms+1400+2200*Math.random();
+    let blink = 0;
+    if (!reduce) {
+      if (ms - moved > 6000 && ms > next) {
+        const rest = Math.random() < 0.35;
+        tx = rest ? 0 : Math.random() * 2 - 1;
+        ty = rest ? 0 : Math.random() * 1.2 - 0.6;
+        next = ms + 1400 + 2200 * Math.random();
       }
-      const ease=1-.8**(Math.max(0,ms-last)*.06);
-      gx+=(tx-gx)*ease;gy+=(ty-gy)*ease;last=ms;
-      const phase=Math.max(0,ms-start-2000)%8000/8000;
-      const pulse=(a,b)=>T.MathUtils.smoothstep(phase,a,a+.048)*(1-T.MathUtils.smoothstep(phase,b-.048,b));
-      const smile=pulse(.06,.288),pout=pulse(.54,.768);
-      blink=Math.max(0,1-Math.abs((ms-start)%4300-3000)/105);
-      for(const part of parts)for(const [key,value] of Object.entries({
-        Blink:blink, Smile:smile*.65, Pucker:pout*.48, "Brow Raise":smile*.28, "Brow Worry":pout*.23
-      }))part.morphTargetInfluences[part.morphTargetDictionary[key]]=value;
+      const ease = 1 - 0.8 ** (Math.max(0, ms - last) * 0.06);
+      gx += (tx - gx) * ease;
+      gy += (ty - gy) * ease;
+      last = ms;
+      const phase = (Math.max(0, ms - start - 2000) % 8000) / 8000;
+      const pulse = (a, b) =>
+        T.MathUtils.smoothstep(phase, a, a + 0.048) *
+        (1 - T.MathUtils.smoothstep(phase, b - 0.048, b));
+      const smile = pulse(0.06, 0.288),
+        pout = pulse(0.54, 0.768);
+      blink = Math.max(0, 1 - Math.abs(((ms - start) % 4300) - 3000) / 105);
+      for (const part of parts)
+        for (const [key, value] of Object.entries({
+          Blink: blink,
+          Smile: smile * 0.65,
+          Pucker: pout * 0.48,
+          "Brow Raise": smile * 0.28,
+          "Brow Worry": pout * 0.23,
+        }))
+          part.morphTargetInfluences[part.morphTargetDictionary[key]] = value;
     }
-    draw(scene,camera,gx,gy,blink);
+    draw(
+      scene,
+      camera,
+      gx,
+      gy,
+      blink,
+      parts[0].morphTargetInfluences.join(","),
+    );
     if (!reduce && (down || k > 0.2)) {
       const r = canvas.getBoundingClientRect(),
         a = (((innerWidth * (x + 1)) / 2 - r.left) * size) / r.width,

@@ -3,12 +3,19 @@ import * as T from "three";
 // In the supplied mesh the irises share the face material. Resample the two
 // eye openings independently after morphing, before applying the head tilt.
 export function eyePass(renderer, size) {
- const target = new T.WebGLRenderTarget(size,size,{samples: 2});
- const offset=new T.Vector2(), scene = new T.Scene(), camera = new T.Camera();
- const material=new T.ShaderMaterial({
- uniforms:{portrait:{value:target.texture},look:{value:offset},open:{value:1}},
- vertexShader:'varying vec2 v; void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
- fragmentShader:`
+  const target = new T.WebGLRenderTarget(size, size, { samples: 2 });
+  const offset = new T.Vector2(),
+    scene = new T.Scene(),
+    camera = new T.Camera();
+  const material = new T.ShaderMaterial({
+    uniforms: {
+      portrait: { value: target.texture },
+      look: { value: offset },
+      open: { value: 1 },
+    },
+    vertexShader:
+      "varying vec2 v; void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}",
+    fragmentShader: `
  varying vec2 v;
  uniform sampler2D portrait;
  uniform vec2 look;
@@ -33,14 +40,21 @@ export function eyePass(renderer, size) {
  }
  gl_FragColor=base;
  #include <colorspace_fragment>
- }`
- });
- const quad=new T.Mesh(new T.PlaneGeometry(2,2),material);
- quad.frustumCulled=false;scene.add(quad);
- return (model,view,x,y,blink)=>{
- offset.set(x*8.04,y*(y>0?4.025:1.46));
- material.uniforms.open.value=1-T.MathUtils.smoothstep(blink,0,.48);
- renderer.setRenderTarget(target);renderer.render(model,view);
- renderer.setRenderTarget(null);renderer.render(scene,camera);
- };
+ }`,
+  });
+  const quad = new T.Mesh(new T.PlaneGeometry(2, 2), material);
+  quad.frustumCulled = false;
+  scene.add(quad);
+  let lastPose;
+  return (model, view, x, y, blink, pose) => {
+    offset.set(x * 8.04, y * (y > 0 ? 4.025 : 1.46));
+    material.uniforms.open.value = 1 - T.MathUtils.smoothstep(blink, 0, 0.48);
+    if (pose !== lastPose) {
+      renderer.setRenderTarget(target);
+      renderer.render(model, view);
+      lastPose = pose;
+    }
+    renderer.setRenderTarget(null);
+    renderer.render(scene, camera);
+  };
 }
