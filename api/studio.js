@@ -191,7 +191,10 @@ module.exports = async (req, res) => {
       if (action === "send") {
         const { error } = await auth.signInWithOtp({
           email: address,
-          options: { shouldCreateUser: false },
+          options: {
+            shouldCreateUser: false,
+            emailRedirectTo: "https://rupak-design.vercel.app/studio/",
+          },
         });
         if (error)
           fail(
