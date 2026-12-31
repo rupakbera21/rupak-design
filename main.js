@@ -1,3 +1,4 @@
+import Lenis from "lenis";
 import "@fontsource/inter-tight/latin-500.css";
 import "./style.css";
 import { portrait } from "./face.js";
@@ -218,7 +219,9 @@ function home(el) {
   el.innerHTML =
     '<div class="bubble">loading 0%</div><div class="intro"></div>';
   el.className = "home";
-  const narrow = innerWidth <= 700;
+  const bubble = el.querySelector(".bubble");
+  bubble.innerHTML = "<span>loading 0%</span>";
+  const narrow = innerWidth <= 760;
   const coords = (
     narrow
       ? [
@@ -324,6 +327,7 @@ function home(el) {
       "vh;--delay:" +
       (260 + i * 70) +
       "ms";
+    b.style.setProperty("--fr", [-16, 14, -12, 18, -15, 12][i] + "deg");
     b.innerHTML =
       '<span class="icon">' +
       p.mark +
@@ -333,21 +337,47 @@ function home(el) {
       art(p) +
       '<span class="caption">' +
       p.name +
-      ' · UI/UX</span><span class="hint">' +
+      '<em>UI/UX</em></span><span class="summary">Interaction preview</span><span class="hint">' +
       (matchMedia("(hover:none)").matches ? "Tap again" : "Double-click") +
       " to open</span></span>";
     el.append(b);
+    const preview = b.querySelector(".peek");
     const align = () => {
-      const half = b.querySelector(".peek").offsetWidth / 2 + 6;
-      const center = Math.max(
-        half,
-        Math.min(el.clientWidth - half, b.offsetLeft),
-      );
-      b.querySelector(".peek").style.left =
-        center - b.offsetLeft + b.offsetWidth / 2 + "px";
-      b.classList.toggle("low", b.offsetTop < 315);
+      const mid = b.offsetLeft,
+        w = preview.offsetWidth,
+        h = preview.offsetHeight;
+      const left = Math.max(8, Math.min(mid - w / 2, el.clientWidth - w - 8));
+      const top = b.offsetTop - b.offsetHeight / 2,
+        below = top - h - 12 < 8;
+      const preferred = below
+        ? b.offsetTop + b.offsetHeight / 2 + 42
+        : top - h - 12;
+      const y = Math.max(8, Math.min(preferred, el.clientHeight - h - 8));
+      preview.style.left = left - mid + b.offsetWidth / 2 + "px";
+      preview.style.top = y - top + "px";
+      preview.style.transformOrigin =
+        mid - left + "px " + (below ? 0 : h) + "px";
     };
-    b.onpointerenter = () => {
+    const resize = new ResizeObserver(align);
+    resize.observe(el);
+    const cleanup = el.cleanup;
+    el.cleanup = () => {
+      resize.disconnect();
+      cleanup?.();
+    };
+    let timer;
+    b.onpointerleave = () => {
+      clearTimeout(timer);
+      b.classList.remove("previewing");
+      if (!b.classList.contains("selected")) b.classList.remove("muted");
+    };
+    b.onpointerenter = (e) => {
+      clearTimeout(timer);
+      if (e.pointerType === "mouse")
+        timer = setTimeout(() => b.classList.add("previewing"), 350);
+      el.querySelectorAll(".file").forEach((f) => {
+        if (f !== b) f.classList.add("muted");
+      });
       align();
       b.classList.remove("muted");
     };
@@ -359,7 +389,10 @@ function home(el) {
         b.classList.toggle("muted", was && !b.classList.contains("muted"));
       }
     };
-    b.onfocus = align;
+    b.onfocus = () => {
+      align();
+      b.classList.remove("muted");
+    };
     b.onpointercancel = () => {
       drag = null;
       b.classList.remove("drag");
@@ -367,7 +400,7 @@ function home(el) {
     let drag,
       repeat = false;
     b.onpointerdown = (e) => {
-      if (e.button !== 0) return;
+      if (e.button !== 0 || !e.isPrimary) return;
       repeat = b.classList.contains("selected") && e.pointerType !== "mouse";
       b.classList.remove("muted");
       select(b);
@@ -399,6 +432,8 @@ function home(el) {
         ]);
         align();
         repeat = false;
+        b.classList.add("muted");
+        setTimeout(() => b.classList.remove("muted"), 60);
         b.classList.remove("drag");
         return;
       }
@@ -417,7 +452,7 @@ function welcome(el, instant) {
   const bubble = el.querySelector(".bubble"),
     intro = el.querySelector(".intro");
   const lines =
-    innerWidth <= 700
+    innerWidth <= 760
       ? [
           "Hello, my name is Rupak.",
           "I am a UI/UX Designer",
@@ -431,16 +466,18 @@ function welcome(el, instant) {
   const skip = instant || reduce;
   el.classList.add("ready");
   if (skip) el.classList.add("instant");
-  bubble.textContent = "welcome!";
+  const before = bubble.offsetWidth;
+  const word = bubble.firstElementChild;
+  word.textContent = "welcome!";
+  word.classList.remove("swap");
   bubble.style.cssText = "";
-  if (!skip)
-    bubble.animate(
-      [
-        { opacity: 0, transform: "translate(-50%,-35%) scale(.9)" },
-        { opacity: 1, transform: "translate(-50%,-50%)" },
-      ],
-      { duration: 350 },
-    );
+  if (!skip) {
+    const after = bubble.offsetWidth;
+    bubble.animate([{ width: before + "px" }, { width: after + "px" }], {
+      duration: 450,
+      easing: "cubic-bezier(.34,1.56,.64,1)",
+    });
+  }
   intro.replaceChildren();
   let time = 450;
   for (const c of text) {
@@ -449,7 +486,7 @@ function welcome(el, instant) {
     intro.append(ch);
     if (!skip) {
       ch.style.animationDelay = time + "ms";
-      time += c === "." ? 260 : 38;
+      if (c !== "\n") time += c === "." ? 260 : 38;
     }
   }
   if (!skip) {
@@ -471,21 +508,16 @@ function welcome(el, instant) {
     requestAnimationFrame(tick);
   }
 }
-function glide(el, to, duration = 800) {
-  const start = performance.now(),
-    origin = el.scrollTop,
-    id = (el.motion = (el.motion || 0) + 1);
-  if (reduce) {
+function glide(el, to, duration = 900) {
+  if (!el.smooth) {
     el.scrollTop = to;
     return;
   }
-  function frame(now) {
-    if (!el.isConnected || el.motion !== id) return;
-    const q = Math.min(1, (now - start) / duration);
-    el.scrollTop = origin + (to - origin) * (0.5 - 0.5 * Math.cos(Math.PI * q));
-    if (q < 1) requestAnimationFrame(frame);
-  }
-  requestAnimationFrame(frame);
+  el.smooth.scrollTo(to, {
+    duration: duration / 1000,
+    easing: (v) => (v < 0.5 ? 4 * v ** 3 : 1 - 4 * (1 - v) ** 3),
+    force: true,
+  });
 }
 function about(el) {
   el.className = "about";
@@ -510,8 +542,11 @@ function about(el) {
     if (main.lastChild !== el) return;
     const center = el.clientHeight / 2,
       radius = face.offsetWidth / 2;
-    const ratio = Math.min(1, el.scrollTop / center);
-    face.style.top = 36 + 14 * ratio + "%";
+    const ratio = Math.min(
+      1,
+      el.scrollTop / Math.max(320, el.clientHeight * 0.56),
+    );
+    face.style.top = 36 + 14 * (1 - (1 - ratio) ** 3) + "%";
     const cy = el.scrollTop + center;
     for (const row of items) {
       const delta =
@@ -527,7 +562,7 @@ function about(el) {
   };
   el.onscroll = update;
   el.addEventListener("scrollend", () => {
-    if (reduce || el !== main.lastChild) return;
+    if (reduce || el.smooth?.isScrolling || el !== main.lastChild) return;
     const half = el.clientHeight / 2;
     const stops = [
       0,
@@ -556,7 +591,14 @@ function works(el) {
     projects
       .map(
         (p, i) =>
-          '<a href="#study-' + i + '">' + art(p) + p.name + " &nbsp;↗</a>",
+          '<a href="#study-' +
+          i +
+          '">' +
+          '<div class="cover">' +
+          art(p) +
+          '<span aria-hidden="true">↗</span></div>' +
+          p.name +
+          "<small>UI/UX</small></a>",
       )
       .join("") +
     "</div>";
@@ -582,15 +624,24 @@ function contact(el) {
   const delay = (ms) => new Promise((r) => setTimeout(r, reduce ? 0 : ms));
   (async () => {
     for (const [i, line] of lines.entries()) {
-      await delay(i ? 420 : 150);
+      await delay(i ? 650 : 150);
       if (!el.isConnected) return;
       const node = document.createElement(i === 2 ? "a" : "div");
       node.className = "msg";
       if (i === 2) node.href = "https://github.com/rupakbera21";
       node.innerHTML = '<i class="typing"><b></b><b></b><b></b></i>';
       thread.append(node);
-      await delay(1000);
+      await delay(1300);
+      if (!el.isConnected) return;
       node.textContent = line;
+      if (!reduce)
+        node.animate(
+          [
+            { opacity: 0, transform: "scale(.6)" },
+            { opacity: 1, transform: "none" },
+          ],
+          { duration: 420, easing: "cubic-bezier(.34,1.56,.64,1)" },
+        );
     }
   })();
   field.oninput = () => {
@@ -692,6 +743,7 @@ function route() {
   if (study && !history.state && previousHash)
     history.replaceState({ from: previousHash }, "");
   previousHash = key || "home";
+  const oldRect = face.getBoundingClientRect();
   const old = main.lastChild,
     el = document.createElement("section");
   main.append(el);
@@ -703,11 +755,33 @@ function route() {
   face.className = ["", "bio", "away", "mini", "away"][i];
   face.style.top = "";
   [home, about, works, contact, detail][i](el, Number(key.at(-1)));
+  const reduceAnimations = reduce || !old;
+  if (!reduceAnimations && (i === 2 || i === 4)) {
+    const entries = el.querySelectorAll(
+      ".grid a, .detail>h1, .detail>p, .detail>.track",
+    );
+    entries.forEach((entry, j) =>
+      entry.animate(
+        [
+          { opacity: 0, translate: "0 16px" },
+          { opacity: 1, translate: "0 0" },
+        ],
+        {
+          duration: 800,
+          delay: 80 * (j % 3),
+          easing: "cubic-bezier(.22,1,.36,1)",
+          fill: "backwards",
+        },
+      ),
+    );
+  }
   if (old) {
+    old.smooth?.destroy();
     old.cleanup?.();
     old.inert = true;
-    const vertical = study || current === 4,
-      sign = i >= current ? 1 : -1;
+    const vertical = study,
+      rank = [1, 2, 3, 4, 3.5],
+      sign = vertical || rank[i] > rank[current] ? 1 : -1;
     const off = (n) =>
       "translate" + (vertical ? "Y" : "X") + "(" + n * sign * 100 + "%)";
     const opts = {
@@ -715,6 +789,55 @@ function route() {
       easing: "cubic-bezier(.65,0,.25,1)",
       fill: "both",
     };
+    const hasHead = (n) => [0, 1, 3].includes(n);
+    face.getAnimations().forEach((a) => a.cancel());
+    const startRect = face.getBoundingClientRect();
+    if (hasHead(i) && hasHead(current)) {
+      face.animate(
+        [
+          {
+            top:
+              oldRect.top +
+              oldRect.height / 2 -
+              main.getBoundingClientRect().top +
+              "px",
+            width: oldRect.width + "px",
+            height: oldRect.height + "px",
+          },
+          {
+            top:
+              startRect.top +
+              startRect.height / 2 -
+              main.getBoundingClientRect().top +
+              "px",
+            width: startRect.width + "px",
+            height: startRect.height + "px",
+          },
+        ],
+        { ...opts, duration: reduce ? 0 : 650, fill: "none" },
+      );
+    } else if (hasHead(current)) {
+      const lift =
+        oldRect.top + oldRect.height / 2 - main.getBoundingClientRect().top;
+      face.animate(
+        [
+          { top: lift + "px", opacity: 1, translate: "0 0" },
+          {
+            top: lift + "px",
+            opacity: 1,
+            translate: vertical
+              ? "0 -" + main.clientHeight + "px"
+              : -sign * main.clientWidth + "px 0",
+          },
+        ],
+        { ...opts, fill: "none" },
+      );
+    } else if (hasHead(i)) {
+      face.animate(
+        [{ translate: sign * main.clientWidth + "px 0" }, { translate: "0 0" }],
+        { ...opts, fill: "none" },
+      );
+    }
     old
       .animate([{ transform: "none" }, { transform: off(-1) }], opts)
       .finished.then(() => old.remove());
@@ -724,14 +847,20 @@ function route() {
   header.classList.remove("glass");
   el.addEventListener("scroll", () => {
     if (el === main.lastChild)
-      header.classList.toggle("glass", el.scrollTop > 10);
+      header.classList.toggle("glass", el.scrollTop > 8);
   });
-  el.addEventListener("wheel", () => (el.motion = (el.motion || 0) + 1), {
-    passive: true,
-  });
-  el.addEventListener("touchstart", () => (el.motion = (el.motion || 0) + 1), {
-    passive: true,
-  });
+  if (!reduce)
+    el.smooth = new Lenis({
+      wrapper: el,
+      content: el,
+      lerp: 0.1,
+      autoRaf: true,
+      prevent: (node) => node.matches?.("textarea,.thread"),
+    });
+  if (i === 3)
+    el.addEventListener("scroll", () => {
+      if (el === main.lastChild) face.style.marginTop = -el.scrollTop + "px";
+    });
   current = i;
 }
 onhashchange = route;
@@ -751,10 +880,20 @@ function loading(now) {
   const fraction = Math.min(modelReady ? 1 : 0.99, 1 - (1 - p) ** 2.2);
   const bubble = main.lastChild.querySelector(".bubble");
   if (bubble) {
-    bubble.textContent = "loading " + Math.round(fraction * 100) + "%";
+    const word = bubble.firstElementChild;
+    const label = "loading " + Math.round(fraction * 100) + "%";
+    if (word.textContent !== label) {
+      const before = bubble.offsetWidth;
+      word.textContent = label;
+      if (!reduce && Math.abs(before - bubble.offsetWidth) > 5)
+        bubble.animate(
+          [{ width: before + "px" }, { width: bubble.offsetWidth + "px" }],
+          { duration: 450, easing: "cubic-bezier(.34,1.56,.64,1)" },
+        );
+    }
     bubble.style.setProperty("--fill", fraction ** 2.5 * 100 + "%");
     bubble.style.color = fraction > 0.76 ? "#151515" : "white";
-    if (now - start >= 2750 && modelReady) bubble.style.opacity = 0;
+    if (now - start >= 2750 && modelReady) word.classList.add("swap");
   }
   if (modelReady && (reduce || now - start >= 2950)) {
     loaded = true;
@@ -768,13 +907,17 @@ portrait(() => {})
     face.textContent = "RB";
   })
   .finally(() => (modelReady = true));
-let narrow = innerWidth <= 700;
+let narrow = innerWidth <= 760;
 window.addEventListener("resize", () => {
-  if (narrow !== innerWidth <= 700) {
+  if (narrow !== innerWidth <= 760) {
     narrow = !narrow;
     positions.clear();
     menu(false);
-    if (current === 0) home(main.lastChild);
+    if (current === 0) {
+      main.lastChild.cleanup?.();
+      main.lastChild.cleanup = null;
+      home(main.lastChild);
+    }
     face.style.marginTop = "";
   }
 });

@@ -190,15 +190,16 @@ section {
 }
 .ready .file {
   display: block;
-  animation: burst 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
-  animation-delay: var(--delay);
+  animation:
+    burst 0.9s var(--spring) backwards,
+    appear 0.35s ease-out backwards;
+  animation-delay: var(--delay), var(--delay);
 }
 @keyframes burst {
   from {
     translate: var(--dx) var(--dy);
-    opacity: 0;
-    scale: 0.25;
-    rotate: -24deg;
+    scale: 0.3;
+    rotate: var(--fr);
   }
 }
 .icon {
@@ -233,9 +234,9 @@ section {
 }
 .peek {
   position: absolute;
-  bottom: 125%;
+  bottom: auto;
   left: 50%;
-  transform: translateX(-50%) scale(0.9);
+  transform: scale(0.94);
   background: white;
   padding: 6px;
   border-radius: 14px;
@@ -245,18 +246,11 @@ section {
   transition: 0.2s;
   box-shadow: 0 8px 32px #3456a128;
 }
-.low .peek {
-  bottom: auto;
-  top: 170%;
-}
+
 .file:is(:hover, .selected, :focus-visible) {
   z-index: 4;
 }
-.file:is(:hover, .selected, :focus-visible):not(.drag) .peek {
-  opacity: 1;
-  transform: translateX(-50%);
-  transition-delay: 0.35s;
-}
+
 .art {
   display: grid;
   place-items: center;
@@ -405,10 +399,6 @@ h2 {
   border-radius: 1.5vw;
   transition: 0.45s;
 }
-.grid a:hover .art {
-  transform: scale(0.97);
-  border-radius: 3vw;
-}
 .contacts p {
   padding-bottom: 10vh;
 }
@@ -491,7 +481,7 @@ a.msg {
   font-size: 14vw;
   margin-bottom: 6px;
 }
-@media (max-width: 700px) {
+@media (max-width: 760px) {
   .grid {
     grid-template-columns: 1fr;
   }
@@ -575,7 +565,7 @@ a.msg {
   aspect-ratio: auto;
   height: min(62vw, 68vh);
 }
-@media (max-width: 700px) {
+@media (max-width: 760px) {
   .track {
     height: 100vh;
   }
@@ -662,7 +652,7 @@ a:is(:hover, :focus-visible) .reel i {
   height: 1em;
   width: 1px;
   background: currentColor;
-  animation: caret 0.8s steps(1) infinite;
+  animation: caret 1s steps(1) infinite;
 }
 @keyframes caret {
   50% {
@@ -724,7 +714,7 @@ a:is(:hover, :focus-visible) .reel i {
 .file.low .peek {
   transform-origin: 50% 0;
 }
-@media (max-width: 700px) {
+@media (max-width: 760px) {
   body {
     --gap: 16px;
     --s: min(55vw, 25vh);
@@ -907,7 +897,7 @@ header.glass > *:not(.dark) {
   font-size: 1.15em;
   color: #566478;
 }
-@media (max-width: 700px) {
+@media (max-width: 760px) {
   .about .row {
     font-size: clamp(12px, 3.45vw, 18px);
     gap: 8px;
@@ -1030,7 +1020,7 @@ header.glass > *:not(.dark) {
 .detail {
   padding-bottom: 32vh;
 }
-@media (max-width: 700px) {
+@media (max-width: 760px) {
   .detail {
     padding-bottom: 65vh;
   }
@@ -1048,7 +1038,7 @@ header.glass > *:not(.dark) {
 .detail {
   padding-bottom: max(32vh, calc(100vh - min(65vw, 70vh) - 115px));
 }
-@media (max-width: 700px) {
+@media (max-width: 760px) {
   .detail {
     padding-bottom: max(35vh, calc(100vh - 72vw - 115px));
   }
@@ -1091,4 +1081,316 @@ main {
 }
 #sky:before {
   opacity: 0.14;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+#face {
+  transition: none;
+}
+#sky:has(.about) #face.bio {
+  transition: none;
+}
+.home:not(.ready) .bubble,
+#sky:has(.home:not(.ready)) #face {
+  margin-top: 24px;
+}
+#sky:has(.home) #face:not(.away, .bio, .mini) {
+  transition: margin-top 0.7s var(--out);
+}
+.bubble > span {
+  display: block;
+  transition:
+    opacity 0.2s,
+    transform 0.35s var(--spring);
+}
+.bubble > span.swap {
+  opacity: 0;
+  transform: translateY(6px) scale(0.9);
+}
+.bubble:after {
+  border: none;
+  width: 19px;
+  height: 13px;
+  top: calc(100% - 2px);
+  left: calc(50% - 9px);
+  background: var(--bg);
+  clip-path: polygon(0 0, 100% 0, 75% 26%, 68% 48%, 69% 97%, 48% 79%, 29% 40%);
+}
+.file .peek {
+  background: #ffffffd1;
+  backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow:
+    0 18px 40px -16px #10366359,
+    0 0 0 0.5px #10366314;
+  transition:
+    opacity 0.22s var(--out),
+    transform 0.3s var(--out);
+  transform: scale(0.94);
+}
+.file:is(.previewing, .selected, :focus-visible):not(.muted, .drag) .peek {
+  opacity: 1;
+  transform: scale(1);
+}
+.peek .caption {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 10px;
+}
+.caption em {
+  font-style: normal;
+  opacity: 0.5;
+  font-size: 12px;
+}
+.summary {
+  display: block;
+  margin: 4px 4px 0;
+  font-size: 12px;
+  opacity: 0.6;
+  line-height: 1.35;
+}
+.peek .hint {
+  font-size: 11px;
+  margin-top: 8px;
+}
+#sky:has(
+    .home .file:is(.previewing, .selected, :focus-visible):not(.muted, .drag)
+  )
+  main {
+  z-index: 3;
+  pointer-events: none;
+}
+#sky main .file,
+#sky main .endlinks {
+  pointer-events: auto;
+}
+.grid {
+  gap: 26px 12px;
+}
+.cover {
+  border-radius: 16px;
+  overflow: hidden;
+  position: relative;
+  margin-bottom: 12px;
+}
+.grid .art {
+  margin: 0;
+  border-radius: 0;
+  transition: transform 0.9s var(--out);
+}
+.grid a:is(:hover, :focus-visible) .art {
+  transform: scale(1.04);
+}
+.cover > span {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  bottom: 14px;
+  right: 14px;
+  width: 38px;
+  height: 38px;
+  background: #191919;
+  color: white;
+  border-radius: 8px;
+  opacity: 0;
+  translate: 0 6px;
+  transition:
+    opacity 0.3s,
+    translate 0.4s var(--out);
+  font: 18px Arial;
+}
+.grid a:is(:hover, :focus-visible) .cover > span {
+  opacity: 1;
+  translate: 0;
+}
+.grid small {
+  display: block;
+  opacity: 0.4;
+  margin-top: 6px;
+  font-size: inherit;
+}
+header .dark {
+  transition: background 0.3s var(--out);
+}
+header .dark:hover {
+  background: #000;
+}
+header .dark:after {
+  transition: transform 0.3s var(--out);
+}
+header .dark:hover:after {
+  transform: translate(1px, -1px);
+}
+.status {
+  position: relative;
+}
+.status:after {
+  content: "";
+  position: absolute;
+  left: 1em;
+  top: calc(50% - 0.36em);
+  width: 0.72em;
+  height: 0.72em;
+  border-radius: 100%;
+  background: #00ae67;
+  animation: signal 2s var(--out) infinite;
+}
+@keyframes signal {
+  from {
+    opacity: 0.7;
+    scale: 1;
+  }
+  80%,
+  to {
+    opacity: 0;
+    scale: 2.8;
+  }
+}
+@media (min-width: 761px) {
+  body {
+    --gap: 20px;
+    --tile: clamp(60px, calc(30px + 2.0833vw), 70px);
+    --s: min(248px, 39vh, 28vw);
+    font-size: 16px;
+  }
+  header {
+    left: 12px;
+    right: 12px;
+    top: 12px;
+    font-size: 14px;
+    gap: 12px;
+  }
+  header > *:not(nav) {
+    height: 38px;
+    align-content: center;
+  }
+  nav {
+    height: 43px;
+    padding: 6px 6px 6px 12px;
+    gap: 12px;
+  }
+  .links a {
+    display: flex;
+    align-items: center;
+    padding: 6px 10px;
+  }
+  nav sup {
+    font-size: 8px;
+    margin-right: 6px;
+  }
+  .home .bubble {
+    padding: 14px 18px;
+    line-height: 1.2;
+    top: calc(50% - var(--s) * 0.682 + 25px);
+  }
+  .intro {
+    color: #5d7aa8;
+    top: calc(50% + var(--s) * 0.68 + 37px);
+    height: 32px;
+  }
+  #face:not(.away, .bio, .mini) {
+    top: calc(50% + 40px);
+  }
+  .file small {
+    top: calc(100% + 14px);
+    font-size: 14px;
+    line-height: 1;
+  }
+  .about p {
+    font-size: min(32px, 4.3vh);
+    width: min(680px, 90%);
+  }
+}
+@media (max-width: 760px) {
+  .cover > span {
+    opacity: 1;
+    translate: 0;
+  }
+  .home .bubble {
+    top: calc(57% - var(--s) * 0.68 - 0.32em);
+  }
+  .file small {
+    top: calc(100% + 12px);
+  }
+}
+@keyframes bubblePop {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+.thread .msg {
+  animation: bubblePop 0.42s var(--spring) both;
+  transform-origin: left bottom;
+}
+.typing b {
+  width: 8px;
+  height: 8px;
+  animation-duration: 1.2s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .status:after {
+    display: none;
+  }
+}
+.about article button {
+  transition: translate 0.3s var(--out);
+}
+.about article button:hover {
+  translate: 0 -2px;
+}
+@media (min-width: 761px) {
+  .links a {
+    padding: 6px 11px;
+  }
+  .logo {
+    margin-left: 0.25em;
+    font-size: 19px;
+  }
+  .home .bubble {
+    top: calc(50% - var(--s) * 0.682 + 25px);
+  }
+  .status,
+  time {
+    padding-inline: 14px;
+  }
+}
+@media (max-width: 760px) {
+  #face:not(.away, .bio, .mini) {
+    top: 56.5%;
+  }
+  .home .intro {
+    font-size: min(14px, 3.7vw, 1.7vh);
+  }
+  .home .bubble {
+    font-size: min(15px, 1.8vh);
+  }
+}
+@media (max-height: 530px) and (min-width: 761px) {
+  body {
+    --s: 32vh;
+    --tile: 9vh;
+  }
+  .home .bubble {
+    top: 26%;
+    font-size: 12px;
+    padding: 8px 12px;
+  }
+  .home .intro {
+    font-size: 12px;
+    top: 83%;
+  }
+  .file small {
+    font-size: 11px;
+    top: 108%;
+  }
+  .home .file {
+    margin: 0;
+  }
 }
