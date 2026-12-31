@@ -28,10 +28,31 @@ button {
   inset: var(--gap);
   border-radius: 1.52vw;
   overflow: hidden;
-  background:
-    radial-gradient(ellipse 30% 75% at 79% 46%, #eff5ff 35%, transparent 91%),
-    radial-gradient(ellipse at 47% 64%, #e3ecf9, transparent 53%),
-    radial-gradient(ellipse at 6% 48%, #b0c8e6, transparent 60%), #d1e1f5;
+  background: linear-gradient(
+    121deg,
+    #b9d4f1 0%,
+    #d0e2f5 33%,
+    #ebf5ff 66%,
+    #c4dcf6 100%
+  );
+}
+#mist,
+#sky:after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+#mist {
+  filter: blur(27px);
+  transform: scale(1.04);
+}
+#sky:after {
+  content: "";
+  background-image: var(--grain);
+  opacity: 0.024;
+  z-index: 0;
 }
 #sky:before {
   content: "";
@@ -1080,7 +1101,7 @@ main {
   z-index: 2;
 }
 #sky:before {
-  opacity: 0.14;
+  opacity: 0.18;
 }
 @keyframes appear {
   from {

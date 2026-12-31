@@ -1,3 +1,4 @@
+import { studioFinish } from "./studio.js";
 import { installPortraitEffects } from "./portrait-effects.js";
 import { eyePass } from "./gaze.js";
 import * as T from "three";
@@ -21,10 +22,10 @@ export async function portrait(progress) {
   const scene = new T.Scene(),
     camera = new T.OrthographicCamera(-0.55, 0.55, 0.55, -0.55, 0.1, 10);
   camera.position.z = 3;
-  const lamp = new T.DirectionalLight(0xfff5eb, 1.6);
+  const lamp = new T.DirectionalLight(0xf2f7ff, 1.35);
   lamp.position.set(-2, 4, 5);
   const pivot = new T.Group();
-  scene.add(lamp, new T.HemisphereLight(0xfffaff, 0xffe0dc, 1.35), pivot);
+  scene.add(lamp, new T.HemisphereLight(0xf5f8ff, 0xe3ecff, 1.27), pivot);
   const g = await new GLTFLoader()
     .setMeshoptDecoder(MeshoptDecoder)
     .loadAsync("/head.glb", (e) =>
@@ -32,8 +33,11 @@ export async function portrait(progress) {
     );
   pivot.add(g.scene);
   g.scene.position.y -= 0.5;
-  const parts = [];
+  const parts = [],
+    shift = new T.Vector2();
   g.scene.traverse((o) => {
+    if (o.material?.name === "Rupak | Skin and hair")
+      studioFinish(o.material, shift);
     if (o.morphTargetDictionary) parts.push(o);
   });
   const reduce = matchMedia("(prefers-reduced-motion:reduce)").matches;
@@ -117,13 +121,14 @@ export async function portrait(progress) {
         }))
           part.morphTargetInfluences[part.morphTargetDictionary[key]] = value;
     }
+    shift.set(Math.round(gx * 12) * 0.005, Math.round(gy * 8) * 0.005);
     draw(
       scene,
       camera,
       gx,
       gy,
       blink,
-      parts[0].morphTargetInfluences.join(","),
+      parts[0].morphTargetInfluences.join(",") + ":" + shift.x + ":" + shift.y,
     );
     if (!reduce) requestAnimationFrame(render);
   }

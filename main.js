@@ -69,8 +69,24 @@ let movedAt = 0,
   target,
   lastFrame = 0;
 const pixels = new Map(),
-  rings = [],
   fog = [];
+// Composite soft light below the sharp pixel trail. A small tiled dither
+// prevents adjacent low-contrast shades from forming visible boundaries.
+const mist = document.createElement("canvas");
+mist.id = "mist";
+mist.setAttribute("aria-hidden", "true");
+dust.before(mist);
+const glow = mist.getContext("2d");
+const noise = document.createElement("canvas");
+noise.width = noise.height = 150;
+const texture = noise.getContext("2d"),
+  grains = texture.createImageData(150, 150);
+for (let j = 0; j < grains.data.length; j += 4) {
+  const value = Math.random() * 255;
+  grains.data.set([value, value, value, 255], j);
+}
+texture.putImageData(grains, 0, 0);
+$("#sky").style.setProperty("--grain", "url(" + noise.toDataURL() + ")");
 const jitter = () =>
   (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
 function distribute(x, y, n, radius) {
@@ -108,7 +124,7 @@ onpointerdown = (e) => {
   )
     return;
   const p = local(e);
-  rings.push({ ...p, start: performance.now() });
+
   fog.push({ ...p, start: performance.now(), dx: 0, dy: 0 });
   distribute(p.x, p.y, 40, 40);
 };
@@ -116,8 +132,12 @@ function paint(t) {
   if (dust.width !== main.clientWidth || dust.height !== main.clientHeight) {
     dust.width = main.clientWidth;
     dust.height = main.clientHeight;
+    mist.width = Math.ceil(dust.width / 3);
+    mist.height = Math.ceil(dust.height / 3);
+    glow.setTransform(1 / 3, 0, 0, 1 / 3, 0, 0);
   }
   ctx.clearRect(0, 0, dust.width, dust.height);
+  glow.clearRect(0, 0, dust.width + 3, dust.height + 3);
   const factor = 0.07;
   lastFrame = t;
   if (target) {
@@ -149,18 +169,18 @@ function paint(t) {
       distance = (1 - damp) * 12.86;
     const radius = (speed ? 90 + Math.min(80, speed * 3.4) : 60) + 120 * q;
     const stretch = 1 + Math.min(1.6, speed * 0.108 * damp);
-    ctx.save();
-    ctx.translate(f.x + distance * f.dx, f.y + distance * f.dy);
-    ctx.rotate(Math.atan2(f.dy, f.dx));
-    ctx.scale(stretch, 1 / Math.sqrt(stretch));
-    const haze = ctx.createRadialGradient(0, 0, 0, 0, 0, radius);
-    haze.addColorStop(0, "#ecf3fd33");
-    haze.addColorStop(0.6, "#dee9fa18");
-    haze.addColorStop(1, "#dee9fa00");
-    ctx.globalAlpha = (1 - q) ** 2;
-    ctx.fillStyle = haze;
-    ctx.fillRect(-radius, -radius, 2 * radius, 2 * radius);
-    ctx.restore();
+    glow.save();
+    glow.translate(f.x + distance * f.dx, f.y + distance * f.dy);
+    glow.rotate(Math.atan2(f.dy, f.dx));
+    glow.scale(stretch, 1 / Math.sqrt(stretch));
+    const haze = glow.createRadialGradient(0, 0, 0, 0, 0, radius);
+    haze.addColorStop(0, "#f6ffff40");
+    haze.addColorStop(0.48, "#e6fbff15");
+    haze.addColorStop(1, "#e6fbff00");
+    glow.globalAlpha = (1 - q) ** 2 * Math.min(1, 7 / fog.length);
+    glow.fillStyle = haze;
+    glow.fillRect(-radius, -radius, 2 * radius, 2 * radius);
+    glow.restore();
   }
   ctx.fillStyle = "#103663";
   for (const [key, pt] of pixels) {
@@ -174,24 +194,6 @@ function paint(t) {
       ctx.fillRect(pt.x, pt.y, 3, 3);
     }
   }
-  for (let i = rings.length - 1; i >= 0; i--) {
-    const ring = rings[i],
-      q = (t - ring.start) / 700;
-    if (q > 1) {
-      rings.splice(i, 1);
-      continue;
-    }
-    const r = 96 - 90 * (1 - q) ** 3;
-    ctx.globalAlpha = 0.22 * (1 - q);
-    for (let a = 0; a < Math.PI * 2; a += 6 / r)
-      if (Math.random() > 0.22)
-        ctx.fillRect(
-          6 * Math.round((ring.x + r * Math.cos(a)) / 6),
-          6 * Math.round((ring.y + r * Math.sin(a)) / 6),
-          3,
-          3,
-        );
-  }
   ctx.globalAlpha = 1;
   requestAnimationFrame(paint);
 }
@@ -201,7 +203,7 @@ const projects = ["✳", "◒", "✦", "◩", "✺", "◈"].map((mark, i) => ({
   name: "Study 0" + (i + 1),
   style:
     "--bg:" +
-    ["#1445df", "#fff", "#ed8007", "#fff", "#18191c", "#ed24ac"][i] +
+    ["#1445df", "#fff", "#ed8007", "#fff", "#18191c", "#5953d9"][i] +
     ";--ink:" +
     ["white", "#151515", "white", "#679342", "white", "white"][i],
 }));

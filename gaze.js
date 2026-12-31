@@ -32,6 +32,8 @@ export function eyePass(renderer, size) {
    float edge=1.-smoothstep(11.3,12.6,length(iris));
    vec2 src=vec2(161.+side*(34.55+iris.x*1.04),199.45+iris.y*1.04);
    vec3 pupil=sampleAt(src).rgb;
+   vec2 catchlight=iris-vec2(-side*4.,-5.);
+   pupil+=vec3(.95,.98,1.)*(.93*exp(-dot(catchlight,catchlight)/3.1)+.38*exp(-dot(iris-vec2(side*5.,3.),iris-vec2(side*5.,3.))/1.4));
    float shade=clamp(.98-.00062*local.x*local.x-.0012*local.y*local.y-.009*local.y*-1.,.49,1.);
    vec3 sclera=vec3(1.,.925,.89)*shade;
    float old=1.-smoothstep(13.,15.,length(local+vec2(6.,0.)));
