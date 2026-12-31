@@ -1,6 +1,5 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
-const repo = "https://api.github.com/repos/rupakbera21/rupak-design";
 const marks = Array.from("✳◒✦◩✺◈✷✲✸✹✴✧✥✤✣✢✱✽✻✼◉◍◐◑◓◔◕◧◨◪◫◬◭◮◰◱◲◳◴◵◶◷◆◇◎◌");
 const tones = [
   ["#1445df", "white"],
@@ -12,11 +11,9 @@ const tones = [
   ["#acf682", "#163a24"],
   ["#ffcae4", "#942557"],
 ];
-let access = "",
-  catalog = [],
+let catalog = [],
   pages = [],
   head,
-  tree,
   mark,
   bg,
   ink,
@@ -31,80 +28,107 @@ window.addEventListener("pointermove", (e) => {
   style.setProperty("--x", 30 + (40 * e.clientX) / innerWidth + "%");
   style.setProperty("--y", 30 + (40 * e.clientY) / innerHeight + "%");
 });
-window.addEventListener("pagehide", () => {
-  access = "";
-  $("token").value = "";
-});
-window.addEventListener("pageshow", (e) => {
-  if (e.persisted) location.reload();
-});
-$("lock").onclick = () => location.reload();
-async function gh(path, body, method = body ? "POST" : "GET") {
-  const res = await fetch(
-    path === "/user" ? "https://api.github.com/user" : repo + path,
-    {
-      method,
-      cache: "no-store",
-      redirect: "error",
-      credentials: "omit",
-      headers: {
-        Authorization: "Bearer " + access,
-        Accept: "application/vnd.github+json",
-        "Content-Type": "application/json",
-      },
-      body: body ? JSON.stringify(body) : undefined,
-    },
-  );
-  if (!res.ok)
-    throw Error(
-      {
-        401: "Token expired or invalid.",
-        403: "Check the token’s Contents permission and GitHub rate limits.",
-        404: "Repository or file unavailable. Check repository access.",
-        409: "The branch changed. Reload before trying again.",
-        422: "GitHub declined the update. Reload to check for changes.",
-      }[res.status] || "GitHub request failed (" + res.status + ").",
-    );
-  return res.json();
+async function api(action, fields = {}) {
+  const res = await fetch("/api/studio", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "same-origin",
+    cache: "no-store",
+    redirect: "error",
+    body: JSON.stringify({ action, ...fields }),
+  });
+  const result = await res
+    .json()
+    .catch(() => ({ error: "Could not reach the studio service." }));
+  if (!res.ok || result.error) {
+    if (res.status === 401 && !$("desk").hidden) {
+      $("desk").hidden = $("lock").hidden = true;
+      $("gate").hidden = false;
+      mode("password");
+    }
+    throw Error(result.error || "Request failed.");
+  }
+  return result;
 }
-const current = async () => (await gh("/git/ref/heads/main")).object.sha;
+const signIn = (action, email, password, code) =>
+  api(action, { email, password, code });
+const logout = () => api("logout");
+async function loadCatalog() {
+  ({ head, catalog } = await api("read"));
+}
 const encode = (bytes) => {
   let s = "";
   for (let k = 0; k < bytes.length; k += 8192)
     s += String.fromCharCode(...bytes.subarray(k, k + 8192));
   return btoa(s);
 };
+window.addEventListener("pageshow", (e) => {
+  if (e.persisted) location.reload();
+});
+let method = "password",
+  waiting = false;
+function mode(next) {
+  method = next;
+  const pw = next === "password",
+    code = next === "verify";
+  $("passwordField").hidden = $("password").disabled = !pw;
+  $("codeField").hidden = $("code").disabled = $("resend").hidden = !code;
+  $("code").required = code;
+  $("password").value = $("code").value = "";
+  $("email").readOnly = code;
+  $("pwMode").setAttribute("aria-pressed", pw);
+  $("otpMode").setAttribute("aria-pressed", !pw);
+  $("sign").textContent = pw
+    ? "Unlock studio ↗"
+    : code
+      ? "Verify and unlock ↗"
+      : "Send email code ↗";
+  $("hint").textContent = code
+    ? "Enter the code in your email. Check spam if it’s missing."
+    : "Only the owner can publish. Lock the studio when you’re done.";
+  note("");
+}
+$("pwMode").onclick = () => mode("password");
+$("otpMode").onclick = () => mode("send");
+$("resend").onclick = () => {
+  mode("send");
+  $("login").requestSubmit();
+};
 $("login").onsubmit = async (e) => {
   e.preventDefault();
-  access = $("token").value.trim();
-  $("token").value = "";
-  const button = e.target.querySelector("button");
-  button.disabled = true;
+  if (waiting) return;
+  waiting = true;
+  $("login").inert = true;
+  note(method === "send" ? "Requesting a code…" : "Checking your account…");
   try {
-    if (!access.startsWith("github_pat_"))
-      throw Error("Use a fine-grained GitHub token.");
-    note("Checking owner access…");
-    if ((await gh("/user")).id !== 154492310)
-      throw Error("Only the portfolio owner can publish.");
-    head = await current();
-    tree = (await gh("/git/commits/" + head)).tree.sha;
-    const data = await gh("/contents/portfolio.json?ref=" + head);
-    const encoded =
-      data.content || (await gh("/git/blobs/" + data.sha)).content;
-    catalog = JSON.parse(
-      new TextDecoder().decode(
-        Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0)),
-      ),
-    );
-    $("gate").hidden = true;
-    $("desk").hidden = $("lock").hidden = false;
-    selectProject("");
-    note("");
+    const email = $("email").value.trim();
+    await signIn(method, email, $("password").value, $("code").value.trim());
+    if (method === "send") {
+      mode("verify");
+      return;
+    }
+    await openStudio();
   } catch (err) {
-    access = "";
     note(err.message);
   } finally {
-    button.disabled = false;
+    $("password").value = $("code").value = "";
+    $("login").inert = false;
+    waiting = false;
+  }
+};
+async function openStudio() {
+  await loadCatalog();
+  $("gate").hidden = true;
+  $("desk").hidden = $("lock").hidden = false;
+  selectProject("");
+  note("");
+}
+$("lock").onclick = async () => {
+  $("desk").hidden = true;
+  try {
+    await logout();
+  } finally {
+    location.reload();
   }
 };
 function choose(m, pair) {
@@ -154,7 +178,6 @@ tones.forEach(([b, c]) => {
 $("project").oninput = () =>
   ($("caption").textContent = $("project").value || "New project");
 function selectProject(id) {
-  $("token").value = "";
   pages.forEach((p) => {
     if (p.file) URL.revokeObjectURL(p.url);
   });
@@ -295,10 +318,6 @@ $("editor").onsubmit = async (e) => {
   busy = true;
   $("desk").inert = true;
   try {
-    note("Checking the latest version…");
-    if ((await current()) !== head)
-      throw Error("The repository changed. Reload before publishing.");
-    const entries = [];
     for (const [i, page] of pages.entries()) {
       if (page.image) {
         p.images.push(page.image);
@@ -306,41 +325,17 @@ $("editor").onsubmit = async (e) => {
       }
       note("Preparing image " + (i + 1) + " of " + pages.length + "…");
       const { width, height, content } = await prepare(page.file);
-      const { sha } = await gh("/git/blobs", { content, encoding: "base64" });
+
+      if (content.length > 4000000)
+        throw Error(
+          "Image " + (i + 1) + " is too large. Split it into smaller panels.",
+        );
+      const { sha } = await api("upload", { content });
       const src = "/cases/" + id + "/" + sha + ".webp";
-      if (!entries.some((x) => x.path === "public" + src))
-        entries.push({
-          path: "public" + src,
-          mode: "100644",
-          type: "blob",
-          sha,
-        });
-      p.images.push({ src, width, height, alt: p.name + " — " + (i + 1) });
+      p.images.push({ src, width, height });
     }
-    const updated = old
-      ? catalog.map((x) => (x.id === id ? p : x))
-      : [...catalog, p];
-    entries.push({
-      path: "portfolio.json",
-      mode: "100644",
-      type: "blob",
-      content: JSON.stringify(updated, null, 2),
-    });
     note("Publishing the project…");
-    const next = await gh("/git/trees", { base_tree: tree, tree: entries });
-    const commit = await gh("/git/commits", {
-      tree: next.sha,
-      parents: [head],
-      message: "Portfolio: " + p.name,
-    });
-    await gh(
-      "/git/refs/heads/main",
-      { sha: commit.sha, force: false },
-      "PATCH",
-    );
-    catalog = updated;
-    head = commit.sha;
-    tree = next.sha;
+    ({ head, catalog } = await api("publish", { head, project: p }));
     selectProject(id);
     note("Saved to GitHub. Allow time for deployment, then open /#" + id);
   } catch (err) {

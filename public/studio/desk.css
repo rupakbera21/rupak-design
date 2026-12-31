@@ -355,3 +355,36 @@ i:nth-child(4) {
 #badge {
   font-variant-emoji: text;
 }
+.modes {
+  display: flex;
+  background: #d4e2f6a6;
+  border-radius: 16px;
+  padding: 4px;
+  margin: 24px 0;
+  gap: 4px;
+}
+.modes button {
+  flex: 1;
+  outline: none;
+  background: transparent;
+  color: #44566f;
+  font-size: 14px;
+}
+.modes button[aria-pressed="true"] {
+  background: white;
+  color: #142145;
+  box-shadow: 0 3px 12px #233b6214;
+}
+.modes button:focus-visible {
+  outline: 2px solid #254de1;
+}
+#resend {
+  margin-top: 10px;
+  background: transparent;
+  color: #194c9d;
+  width: 100%;
+}
+#code {
+  letter-spacing: 0.36em;
+  font-variant-numeric: tabular-nums;
+}

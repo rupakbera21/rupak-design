@@ -7,7 +7,7 @@
     <meta name="referrer" content="no-referrer" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob:; connect-src 'self'; base-uri 'none'; form-action 'none'"
     />
     <title>ru.b — Project studio</title>
     <link rel="stylesheet" href="/studio/desk.css" />
@@ -23,26 +23,49 @@
         <div class="orbit" aria-hidden="true">
           <i>✳</i><i>◩</i><i>✦</i><i>◒</i>
         </div>
-        <form id="login" autocomplete="off">
+        <form id="login" method="post">
           <small>RUPAK BERA &nbsp; / &nbsp; PRIVATE</small>
           <h1>Welcome back.</h1>
-          <p>
-            Unlock publishing with a fine-grained GitHub token for
-            <b>rupak-design</b>. Give only this repository Contents read and
-            write access.
-          </p>
+          <p>Sign in to manage the portfolio.</p>
+          <div class="modes" role="group" aria-label="Sign-in method">
+            <button type="button" id="pwMode" aria-pressed="true">
+              Password
+            </button>
+            <button type="button" id="otpMode" aria-pressed="false">
+              Email code
+            </button>
+          </div>
           <label
-            >GitHub token<input
-              type="password"
-              id="token"
+            >Email address<input
+              type="email"
+              id="email"
+              autocomplete="username"
               required
-              autocomplete="off"
-              placeholder="github_pat_…"
+              maxlength="254"
+              placeholder="you@example.com"
           /></label>
-          <button class="primary">Unlock studio &nbsp; ↗</button>
-          <p class="note">
-            Sent directly to GitHub. Kept in this tab’s memory until you lock or
-            reload.
+          <label id="passwordField"
+            >Password<input
+              type="password"
+              id="password"
+              required
+              autocomplete="current-password"
+              maxlength="256"
+          /></label>
+          <label id="codeField" hidden
+            >One-time code<input
+              type="text"
+              inputmode="numeric"
+              pattern="[0-9]{6,10}"
+              id="code"
+              autocomplete="one-time-code"
+              disabled
+              maxlength="10"
+          /></label>
+          <button class="primary" id="sign">Unlock studio ↗</button>
+          <button id="resend" type="button" hidden>Send another code</button>
+          <p class="note" id="hint">
+            Only the owner can publish. Lock the studio when you’re done.
           </p>
         </form>
       </section>
