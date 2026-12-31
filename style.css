@@ -398,8 +398,7 @@ h2 {
 .detail {
   padding: 0 1vw 10vh;
 }
-.works p,
-.contacts p {
+.works p {
   margin: 0;
   padding: 26vh 0 13vh;
 }
@@ -419,60 +418,6 @@ h2 {
   font-size: 9vw;
   border-radius: 1.5vw;
   transition: 0.45s;
-}
-.contacts p {
-  padding-bottom: 10vh;
-}
-.chat {
-  width: min(95%, 410px);
-  background: white;
-  margin: auto;
-  border-radius: 22px;
-  padding: 0 0 6vh;
-  min-height: 50vh;
-}
-.who {
-  padding: 80px 0 18px;
-  font-size: 13px;
-  border-bottom: 1px solid #eee;
-}
-.chat small {
-  display: block;
-  color: #888;
-  margin: 20px;
-  font-size: 12px;
-}
-.msg {
-  background: #eee;
-  border-radius: 18px;
-  text-align: left;
-  width: fit-content;
-  max-width: 80%;
-  margin: 5px 20px;
-  padding: 0.6em 0.85em;
-  animation: pop 0.55s both;
-}
-.msg:nth-child(4) {
-  animation-delay: 0.25s;
-}
-a.msg {
-  display: block;
-  margin-left: auto;
-  background: #2386ff;
-  color: white;
-  animation-delay: 0.55s;
-}
-@keyframes pop {
-  from {
-    transform: translateY(15px);
-    opacity: 0;
-  }
-}
-#face.mini {
-  width: 58px;
-  height: 58px;
-  top: calc(36vh + 1.08em + 44px);
-  pointer-events: none;
 }
 .detail {
   padding-top: 16vh;
@@ -528,12 +473,6 @@ a.msg {
   .works p {
     padding: 20vh 0 9vh;
   }
-  .contacts p {
-    padding: 18vh 0 6vh;
-  }
-  #face.mini {
-    top: calc(24vh + 1.08em + 44px);
-  }
 }
 @media (max-height: 560px) {
   body {
@@ -554,12 +493,6 @@ a.msg {
   }
   .about p {
     font-size: 3.8vh;
-  }
-  .contacts p {
-    padding: 23vh 0 4vh;
-  }
-  #face.mini {
-    top: calc(27vh + 1.08em + 44px);
   }
 }
 .grid .art {
@@ -930,45 +863,6 @@ header.glass > *:not(.dark) {
   .about .journey h2 {
     font-size: 14px;
   }
-}
-.chat {
-  padding-bottom: 12px;
-}
-.chat form {
-  display: flex;
-  border: 1px solid #ddd;
-  margin: 18px 18px 0;
-  border-radius: 24px;
-  padding: 5px;
-  align-items: flex-end;
-}
-.chat textarea {
-  flex: 1;
-  min-width: 0;
-  resize: none;
-  border: 0;
-  padding: 5px 10px;
-  border-radius: 20px;
-  font: inherit;
-}
-.chat button {
-  background: #2386ff;
-  color: white;
-  border-radius: 50%;
-  width: 30px;
-  height: 30px;
-}
-.chat button:disabled {
-  opacity: 0.3;
-}
-.chat small:last-child {
-  margin: 8px;
-}
-.thread {
-  min-height: 155px;
-}
-.thread .msg {
-  animation-delay: 0s;
 }
 .typing {
   display: flex;
@@ -1346,10 +1240,7 @@ header .dark:hover:after {
     opacity: 1;
   }
 }
-.thread .msg {
-  animation: bubblePop 0.42s var(--spring) both;
-  transform-origin: left bottom;
-}
+
 .typing b {
   width: 8px;
   height: 8px;

@@ -1,6 +1,7 @@
 import Lenis from "lenis";
 import "@fontsource/inter-tight/latin-500.css";
 import "./style.css";
+import { contact } from "./chat.js";
 import { portrait } from "./face.js";
 const $ = (s) => document.querySelector(s),
   main = $("main"),
@@ -605,63 +606,6 @@ function works(el) {
       .join("") +
     "</div>";
 }
-function contact(el) {
-  el.className = "contacts";
-  el.innerHTML =
-    '<p>Get in touch with me!</p><div class="chat"><div class="who">Rupak ›</div><small>Today at ' +
-    new Date().toLocaleTimeString("en-US", {
-      hour: "numeric",
-      minute: "2-digit",
-    }) +
-    '</small><div class="thread"></div><form><textarea rows="1" aria-label="Local message draft" placeholder="Draft a message"></textarea><button disabled aria-label="Copy draft" title="Copy draft">⧉</button></form><small role="status">Draft only · Copy to clipboard</small></div>';
-  const thread = el.querySelector(".thread"),
-    field = el.querySelector("textarea"),
-    btn = el.querySelector("button"),
-    status = el.querySelector("[role=status]");
-  const lines = [
-    "Hey there!",
-    "You can find my work and reach me through GitHub.",
-    "View GitHub profile ↗",
-  ];
-  const delay = (ms) => new Promise((r) => setTimeout(r, reduce ? 0 : ms));
-  (async () => {
-    for (const [i, line] of lines.entries()) {
-      await delay(i ? 650 : 150);
-      if (!el.isConnected) return;
-      const node = document.createElement(i === 2 ? "a" : "div");
-      node.className = "msg";
-      if (i === 2) node.href = "https://github.com/rupakbera21";
-      node.innerHTML = '<i class="typing"><b></b><b></b><b></b></i>';
-      thread.append(node);
-      await delay(1300);
-      if (!el.isConnected) return;
-      node.textContent = line;
-      if (!reduce)
-        node.animate(
-          [
-            { opacity: 0, transform: "scale(.6)" },
-            { opacity: 1, transform: "none" },
-          ],
-          { duration: 420, easing: "cubic-bezier(.34,1.56,.64,1)" },
-        );
-    }
-  })();
-  field.oninput = () => {
-    btn.disabled = !field.value.trim();
-    field.style.height = "auto";
-    field.style.height = Math.min(96, field.scrollHeight) + "px";
-  };
-  el.querySelector("form").onsubmit = async (e) => {
-    e.preventDefault();
-    try {
-      await navigator.clipboard.writeText(field.value);
-      status.textContent = "Copied · Paste into your preferred app";
-    } catch {
-      field.select();
-      status.textContent = "Select Copy to keep your draft";
-    }
-  };
-}
 function detail(el, i) {
   const p = projects[i];
   el.className = "detail";
@@ -756,6 +700,7 @@ function route() {
   $("footer").hidden = i !== 0;
   face.className = ["", "bio", "away", "mini", "away"][i];
   face.style.top = "";
+  face.style.left = "";
   [home, about, works, contact, detail][i](el, Number(key.at(-1)));
   const reduceAnimations = reduce || !old;
   if (!reduceAnimations && (i === 2 || i === 4)) {
@@ -803,6 +748,11 @@ function route() {
               oldRect.height / 2 -
               main.getBoundingClientRect().top +
               "px",
+            left:
+              oldRect.left +
+              oldRect.width / 2 -
+              main.getBoundingClientRect().left +
+              "px",
             width: oldRect.width + "px",
             height: oldRect.height + "px",
           },
@@ -811,6 +761,11 @@ function route() {
               startRect.top +
               startRect.height / 2 -
               main.getBoundingClientRect().top +
+              "px",
+            left:
+              startRect.left +
+              startRect.width / 2 -
+              main.getBoundingClientRect().left +
               "px",
             width: startRect.width + "px",
             height: startRect.height + "px",

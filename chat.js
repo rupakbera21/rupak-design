@@ -1,0 +1,186 @@
+import "./chat.css";
+const icon = (content) =>
+  '<svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' +
+  content +
+  "</svg>";
+const arrow = icon('<path d="M6 18 18 6M7 6h11v11"/>');
+const smile = icon(
+  '<circle cx="12" cy="12" r="9"/><path d="M8.8 14a3.6 3.6 0 0 0 6.4 0M9 9h.01M15 9h.01"/>',
+);
+const copy = icon(
+  '<rect x="8" y="8" width="12" height="13" rx="3"/><path d="M15 5V4a1 1 0 0 0-1-1H6a3 3 0 0 0-3 3v9a1 1 0 0 0 1 1h1"/>',
+);
+const starters = [
+  ["Project enquiry", "Hi Rupak! I’d like to discuss a design project. "],
+  ["Collaborate", "Hi Rupak! I have an idea for a collaboration. "],
+  ["Just saying hi", "Hey Rupak! 👋 "],
+];
+let draft = "";
+export function contact(el) {
+  const reduce = matchMedia("(prefers-reduced-motion:reduce)").matches;
+  el.className = "contacts";
+  const time = () =>
+    new Date().toLocaleTimeString("en-US", {
+      hour: "numeric",
+      minute: "2-digit",
+    });
+  el.innerHTML = `
+ <div class="chat" aria-label="Contact Rupak">
+  <div class="identity">
+    <div class="portrait-slot"></div>
+    <div><h1>Rupak Bera</h1><span>UI/UX Designer · Kolkata</span></div>
+    <a class="profile" target="_blank" rel="noopener noreferrer" href="https://github.com/rupakbera21" aria-label="Open Rupak’s GitHub profile" title="GitHub profile">${arrow}</a>
+  </div>
+  <div class="thread" role="log" aria-label="Conversation" data-lenis-prevent>
+   <div class="stamp">Today, ${time()}</div>
+   <div class="received"></div>
+  </div>
+  <div class="compose">
+   <div class="starters">${starters.map(([label], i) => '<button type="button" data-start="' + i + '">' + label + "</button>").join("")}</div>
+   <form>
+    <div class="entry">
+      <textarea rows="1" aria-label="Message draft" placeholder="Write a message…" maxlength="3000"></textarea>
+      <button type="button" class="smiley" aria-label="Choose emoji" aria-expanded="false">${smile}</button>
+    </div>
+    <button class="copy" type="submit" disabled aria-label="Copy draft" title="Copy draft">${copy}</button>
+    <div class="emojis" hidden>${["👋", "🙂", "✨", "💙", "🙌", "🚀"].map((e) => '<button type="button">' + e + "</button>").join("")}</div>
+   </form>
+   <div class="draft-note" role="status">Draft only · Copy to share</div>
+  </div>
+ </div>`;
+  const get = (s) => el.querySelector(s),
+    thread = get(".thread"),
+    messages = get(".received"),
+    field = get("textarea"),
+    status = get(".draft-note"),
+    button = get(".copy"),
+    smiley = get(".smiley"),
+    tray = get(".emojis");
+  const head = document.querySelector("#face"),
+    slot = get(".portrait-slot");
+  function align() {
+    if (el !== el.parentElement?.lastChild) return;
+    // Layout offsets stay stable during the horizontal page transition.
+    head.style.left =
+      get(".chat").offsetLeft + slot.offsetLeft + slot.offsetWidth / 2 + "px";
+    head.style.top =
+      get(".chat").offsetTop + slot.offsetTop + slot.offsetHeight / 2 + "px";
+  }
+  const resize = new ResizeObserver(align);
+  resize.observe(el);
+  resize.observe(get(".chat"));
+  align();
+  const controller = new AbortController();
+  el.cleanup = () => {
+    resize.disconnect();
+    controller.abort();
+  };
+  function showEmojis(open) {
+    tray.hidden = !open;
+    smiley.setAttribute("aria-expanded", String(open));
+  }
+  const update = () => {
+    draft = field.value;
+    button.disabled = !draft.trim();
+    field.style.height = "auto";
+    field.style.height = Math.min(92, field.scrollHeight) + "px";
+    status.textContent = "Draft only · Copy to share";
+  };
+  field.value = draft;
+  update();
+  field.oninput = update;
+  function insert(text) {
+    field.setRangeText(text, field.selectionStart, field.selectionEnd, "end");
+    update();
+    field.focus({ preventScroll: true });
+  }
+  get(".starters").onclick = (e) => {
+    if (!e.target.matches("button")) return;
+    const text = starters[Number(e.target.dataset.start)][1];
+    if (starters.some(([, v]) => v === field.value)) field.select();
+    insert(text);
+  };
+  smiley.onclick = () => showEmojis(tray.hidden);
+  tray.onclick = (e) => {
+    if (e.target.matches("button")) {
+      insert(e.target.textContent);
+      showEmojis(false);
+    }
+  };
+  document.addEventListener(
+    "pointerdown",
+    (e) => {
+      if (!tray.contains(e.target) && !smiley.contains(e.target))
+        showEmojis(false);
+    },
+    { signal: controller.signal },
+  );
+  el.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      showEmojis(false);
+      field.focus();
+    }
+  });
+  const pause = (ms) =>
+    new Promise((resolve) => setTimeout(resolve, reduce ? 0 : ms));
+  const bottom = () =>
+    thread.scrollTo({
+      top: thread.scrollHeight,
+      behavior: reduce ? "instant" : "smooth",
+    });
+  (async () => {
+    for (const [i, text] of [
+      "Hey, I’m Rupak! 👋",
+      "Have a project in mind or just want to say hello?",
+      "Browse my work",
+    ].entries()) {
+      await pause(i ? 250 : 180);
+      if (controller.signal.aborted) return;
+      const node = document.createElement(i === 2 ? "a" : "div");
+      node.className = "incoming";
+      if (i !== 2) {
+        node.innerHTML = '<i class="typing"><b></b><b></b><b></b></i>';
+        messages.append(node);
+        await pause(i ? 820 : 550);
+        if (controller.signal.aborted) return;
+      } else {
+        node.href = "#works";
+        messages.append(node);
+      }
+      node.textContent = text;
+      if (i === 2) node.insertAdjacentHTML("beforeend", arrow);
+      if (!reduce)
+        node.animate(
+          [
+            { opacity: 0.15, scale: ".84" },
+            { opacity: 1, scale: "1" },
+          ],
+          { duration: 360, easing: "cubic-bezier(.2,1.3,.35,1)" },
+        );
+    }
+  })();
+  get("form").onsubmit = async (e) => {
+    e.preventDefault();
+    showEmojis(false);
+    const value = field.value.trim();
+    if (!value) return;
+    try {
+      await navigator.clipboard.writeText(value);
+    } catch {
+      field.select();
+      status.textContent = "Select Copy to keep your draft";
+      return;
+    }
+    if (controller.signal.aborted) return;
+    const preview = document.createElement("div");
+    preview.className = "outgoing";
+    preview.textContent = value;
+    const note = document.createElement("div");
+    note.className = "receipt";
+    note.textContent = "Copied · Not sent";
+    thread.append(preview, note);
+    if (field.value.trim() === value) field.value = "";
+    update();
+    bottom();
+  };
+}
