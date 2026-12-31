@@ -11,3 +11,7 @@ npm ci then npm run dev. npm run build outputs dist. Read this file first, then 
 CP0 completed. Project content and email deliberately deferred by Rupak. Track gaps honestly.
 
 CP1 Home rendered in Chromium at 1200×800 and 390×800. Optimized Meshopt WebP head 1.69 MB. Six demos. Nav and study destinations pending CP2. Repository initialized by user.
+
+CP1 GitHub c87b084a29b0f920967f3f88b61d1166f2285c49 deployed READY at https://rupak-design-m6iwf0kd8-rupak-bera-s-projects.vercel.app and verified HTML at https://rupak-design.vercel.app. Main auto-deploys. Repository https://github.com/rupakbera21/rupak-design
+CP2 Four hash routes, six study layouts, slide transitions, scroll snap, chat-style GitHub contact. Local Chromium tested drag, double tap, keyboard Enter, Escape and all six routes. To repeat, install Python playwright and Chromium then run npm run build, npx vite preview --host 127.0.0.1 and python tests/smoke.py in another terminal. Main bundle 601 kB before gzip. Prefer testing on physical mobile hardware too.
+Remaining differences include independent pupil movement, pixel ripple, precise gaps around About content, icon layout variants, simulated browser scrolling and contact delivery. Do not claim frame-perfect parity. Main.js contains the demo data and page functions, face.js contains the WebGL renderer, style.css controls layout. Keep CP3 pending until supplied content arrives.
