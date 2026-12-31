@@ -15,3 +15,16 @@ with sync_playwright() as w:
   p.locator(".burger").click()
   p.locator('nav a[href="#works"]').click();p.locator('.grid a').nth(i).click();p.wait_for_selector('.detail');assert p.url.endswith('study-'+str(i))
  print('six routes OK')
+ for width in [390,1200]:
+  p.set_viewport_size(dict(width=width,height=844))
+  for j in [0,1,2]:
+   p.locator('.tabs button').nth(j).click();p.wait_for_timeout(220);print(width,j,p.locator('.address').text_content(),flush=True)
+   assert p.locator(".tabs button").nth(j).get_attribute("aria-pressed")=="true"
+  def visit(key):
+   if width==390:p.locator('.burger').click()
+   p.locator(f'nav a[href="#{key}"]').last.click();p.wait_for_timeout(300)
+  visit('about');p.locator('.about button').click();p.wait_for_timeout(300)
+  p.eval_on_selector('.about','e=>e.scrollTop=e.querySelector(".row:nth-child(4)").offsetTop-e.clientHeight/2')
+  p.wait_for_timeout(350)
+  visit('contacts');p.locator('textarea').fill('test');assert p.locator('.chat button').is_enabled()
+  visit('works');p.locator('.grid a').first.click()

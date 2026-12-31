@@ -63,44 +63,122 @@ function clock() {
 }
 clock();
 setInterval(clock, 10000);
-let dots = [];
-function particles(e, n) {
-  if (reduce) return;
-  const r = dust.getBoundingClientRect();
+let emitter,
+  target,
+  lastFrame = 0;
+const pixels = new Map(),
+  rings = [],
+  fog = [];
+const jitter = () =>
+  (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
+function distribute(x, y, n, radius) {
   for (let i = 0; i < n; i++) {
-    let a = Math.random() * 6.28,
-      v = n > 5 ? 3 : Math.random() * 1.2;
-    dots.push([
-      e.clientX - r.left,
-      e.clientY - r.top,
-      v * Math.cos(a),
-      v * Math.sin(a),
-      1,
-    ]);
+    const d = radius * (Math.random() < 0.55 ? 0.38 : 1);
+    const u = Math.round((x + jitter() * d) / 6) * 6,
+      v = Math.round((y + jitter() * d) / 6) * 6;
+    pixels.set(u + ":" + v, {
+      x: u,
+      y: v,
+      start: performance.now(),
+      alpha: 0.06 + Math.random() * 0.16,
+    });
   }
 }
-onpointermove = (e) => particles(e, 3);
-onpointerdown = (e) => particles(e, 44);
-function paint() {
+function local(e) {
+  const r = dust.getBoundingClientRect();
+  return { x: e.clientX - r.left, y: e.clientY - r.top };
+}
+onpointermove = (e) => {
+  if (reduce || e.pointerType === "touch") return;
+  target = local(e);
+  emitter ??= { ...target };
+};
+document.documentElement.addEventListener("pointerleave", () => {
+  emitter = target = null;
+});
+onpointerdown = (e) => {
+  if (
+    reduce ||
+    e.pointerType === "touch" ||
+    e.button ||
+    e.target.closest("#face")
+  )
+    return;
+  const p = local(e);
+  rings.push({ ...p, start: performance.now() });
+  distribute(p.x, p.y, 40, 40);
+};
+function paint(t) {
   if (dust.width !== main.clientWidth || dust.height !== main.clientHeight) {
     dust.width = main.clientWidth;
     dust.height = main.clientHeight;
   }
   ctx.clearRect(0, 0, dust.width, dust.height);
-  dots = dots.filter((d) => d[4] > 0);
-  for (const d of dots) {
-    ctx.fillStyle = "rgba(69,100,142," + d[4] * 0.23 + ")";
-    ctx.fillRect(
-      Math.round((d[0] += d[2]) / 5) * 5,
-      Math.round((d[1] += d[3]) / 5) * 5,
-      4,
-      4,
-    );
-    d[4] -= 0.035;
+  const factor = 1 - 0.93 ** Math.min(4, (t - lastFrame) * 0.06);
+  lastFrame = t;
+  if (target) {
+    const dx = target.x - emitter.x,
+      dy = target.y - emitter.y,
+      d = Math.hypot(dx, dy);
+    if (d > 0.5) {
+      emitter.x += dx * factor;
+      emitter.y += dy * factor;
+      distribute(
+        emitter.x,
+        emitter.y,
+        Math.min(120, Math.ceil(d * factor * 5)),
+        175,
+      );
+      if (d > 12) fog.push({ ...emitter, start: t, dx, dy });
+    }
   }
+  for (let i = fog.length - 1; i >= 0; i--) {
+    const f = fog[i],
+      q = (t - f.start) / 760;
+    if (q > 1) {
+      fog.splice(i, 1);
+      continue;
+    }
+    const x = f.x + q * f.dx * 0.28,
+      y = f.y + q * f.dy * 0.28,
+      r = 60 + q * 80;
+    const haze = ctx.createRadialGradient(x, y, 0, x, y, r);
+    haze.addColorStop(0, "rgba(238,245,255," + 0.064 * (1 - q) ** 2 + ")");
+    haze.addColorStop(1, "rgba(222,233,250,0)");
+    ctx.fillStyle = haze;
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  ctx.fillStyle = "#103663";
+  for (const [key, pt] of pixels) {
+    const life = 1 - (t - pt.start) / 480;
+    if (life <= 0) pixels.delete(key);
+    else {
+      ctx.globalAlpha = pt.alpha * life;
+      ctx.fillRect(pt.x, pt.y, 3, 3);
+    }
+  }
+  for (let i = rings.length - 1; i >= 0; i--) {
+    const ring = rings[i],
+      q = (t - ring.start) / 700;
+    if (q > 1) {
+      rings.splice(i, 1);
+      continue;
+    }
+    const r = 96 - 90 * (1 - q) ** 3;
+    ctx.globalAlpha = 0.22 * (1 - q);
+    for (let a = 0; a < Math.PI * 2; a += 6 / r)
+      if (Math.random() > 0.22)
+        ctx.fillRect(
+          6 * Math.round((ring.x + r * Math.cos(a)) / 6),
+          6 * Math.round((ring.y + r * Math.sin(a)) / 6),
+          3,
+          3,
+        );
+  }
+  ctx.globalAlpha = 1;
   requestAnimationFrame(paint);
 }
-paint();
+if (!reduce) requestAnimationFrame(paint);
 const projects = ["✳", "◒", "✦", "◩", "✺", "◈"].map((mark, i) => ({
   mark,
   name: "Study 0" + (i + 1),
@@ -377,20 +455,83 @@ function welcome(el, instant) {
     requestAnimationFrame(tick);
   }
 }
+function glide(el, to, duration = 800) {
+  const start = performance.now(),
+    origin = el.scrollTop,
+    id = (el.motion = (el.motion || 0) + 1);
+  if (reduce) {
+    el.scrollTop = to;
+    return;
+  }
+  function frame(now) {
+    if (!el.isConnected || el.motion !== id) return;
+    const q = Math.min(1, (now - start) / duration);
+    el.scrollTop = origin + (to - origin) * (0.5 - 0.5 * Math.cos(Math.PI * q));
+    if (q < 1) requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
 function about(el) {
   el.className = "about";
+  const rows = [
+    ["UI/UX", "Design"],
+    ["Interaction", "Design"],
+    ["Computer", "Science"],
+    ["Creative", "Coding"],
+    ["Web", "Development"],
+  ];
   el.innerHTML =
-    '<article><p>Hello, my name is Rupak. I’m a UI/UX designer and computer science student in Kolkata. I design interfaces and build interactive experiences for the web.</p><button class="dark">Scroll ↓</button></article><article><h2>What I do</h2><div class="pair"><span>Product design<br>Interaction design</span><span>Web development<br>Creative coding</span></div></article><article><h2>My skills</h2><div class="pair"><span>Prototyping<br>Visual design</span><span>3D interaction<br>Front-end</span></div><a class="dark" href="#works">See my work ↗</a></article>';
-  el.querySelector("button").onclick = () =>
-    el.scrollTo({
-      top: el.clientHeight,
-      behavior: reduce ? "instant" : "smooth",
-    });
-  el.onscroll = () => {
-    if (el === main.lastChild)
-      face.style.top =
-        36 + 14 * Math.min(1, el.scrollTop / el.clientHeight) + "%";
+    '<article><p>Hello, my name is Rupak. I’m a UI/UX designer and computer science student in Kolkata. I design interfaces and build interactive experiences for the web.</p><button class="dark">Scroll ↓</button></article><div class="journey"><h2>What I do</h2>' +
+    rows
+      .map(
+        ([a, b]) =>
+          '<div class="row"><span>' + a + "</span><span>" + b + "</span></div>",
+      )
+      .join("") +
+    '<h2>My skills</h2><div class="row skills"><span>Prototyping</span><span>Visual design</span></div><div class="row skills"><span>3D interaction</span><span>Front-end</span></div><a class="dark" href="#works">See my work ↗</a></div>';
+  const items = [...el.querySelectorAll(".row")];
+  const update = () => {
+    if (main.lastChild !== el) return;
+    const center = el.clientHeight / 2,
+      radius = face.offsetWidth / 2;
+    const ratio = Math.min(1, el.scrollTop / center);
+    face.style.top = 36 + 14 * ratio + "%";
+    const cy = el.scrollTop + center;
+    for (const row of items) {
+      const delta =
+        (row.offsetTop + row.offsetHeight / 2 - cy) /
+        (radius + row.offsetHeight * 0.55 + 26);
+      const spread = Math.sqrt(Math.max(0, 1 - delta * delta)) * (radius + 10);
+      row.style.setProperty("--push", spread + "px");
+      row.classList.toggle(
+        "seen",
+        row.offsetTop < el.scrollTop + el.clientHeight - 24,
+      );
+    }
   };
+  el.onscroll = update;
+  el.addEventListener("scrollend", () => {
+    if (reduce || el !== main.lastChild) return;
+    const half = el.clientHeight / 2;
+    const stops = [
+      0,
+      el.clientHeight * 0.56,
+      items[2].offsetTop + items[2].offsetHeight / 2 - half,
+      (items[4].offsetTop + items[5].offsetTop) / 2 - half,
+      el.scrollHeight - el.clientHeight,
+    ];
+    const y = stops.sort(
+      (a, b) => Math.abs(el.scrollTop - a) - Math.abs(el.scrollTop - b),
+    )[0];
+    const distance = Math.abs(y - el.scrollTop);
+    if (distance > 2 && distance < half * 0.27) glide(el, y, 350);
+  });
+  el.querySelector("button").onclick = () =>
+    glide(el, el.clientHeight * 0.56, 900);
+  const obs = new ResizeObserver(update);
+  obs.observe(el);
+  el.cleanup = () => obs.disconnect();
+  update();
 }
 function works(el) {
   el.className = "works";
@@ -407,39 +548,114 @@ function works(el) {
 function contact(el) {
   el.className = "contacts";
   el.innerHTML =
-    '<p>Get in touch with me!</p><div class="chat"><div class="who">Rupak ›</div><small>Today</small><div class="msg">Hey there!</div><div class="msg">You can find my work and reach me through GitHub.</div><a class="msg" href="https://github.com/rupakbera21">View GitHub profile ↗</a></div>';
+    '<p>Get in touch with me!</p><div class="chat"><div class="who">Rupak ›</div><small>Today at ' +
+    new Date().toLocaleTimeString("en-US", {
+      hour: "numeric",
+      minute: "2-digit",
+    }) +
+    '</small><div class="thread"></div><form><textarea rows="1" aria-label="Local message draft" placeholder="Draft a message"></textarea><button disabled aria-label="Copy draft" title="Copy draft">⧉</button></form><small role="status">Draft only · Copy to clipboard</small></div>';
+  const thread = el.querySelector(".thread"),
+    field = el.querySelector("textarea"),
+    btn = el.querySelector("button"),
+    status = el.querySelector("[role=status]");
+  const lines = [
+    "Hey there!",
+    "You can find my work and reach me through GitHub.",
+    "View GitHub profile ↗",
+  ];
+  const delay = (ms) => new Promise((r) => setTimeout(r, reduce ? 0 : ms));
+  (async () => {
+    for (const [i, line] of lines.entries()) {
+      await delay(i ? 420 : 150);
+      if (!el.isConnected) return;
+      const node = document.createElement(i === 2 ? "a" : "div");
+      node.className = "msg";
+      if (i === 2) node.href = "https://github.com/rupakbera21";
+      node.innerHTML = '<i class="typing"><b></b><b></b><b></b></i>';
+      thread.append(node);
+      await delay(1000);
+      node.textContent = line;
+    }
+  })();
+  field.oninput = () => {
+    btn.disabled = !field.value.trim();
+    field.style.height = "auto";
+    field.style.height = Math.min(96, field.scrollHeight) + "px";
+  };
+  el.querySelector("form").onsubmit = async (e) => {
+    e.preventDefault();
+    try {
+      await navigator.clipboard.writeText(field.value);
+      status.textContent = "Copied · Paste into your preferred app";
+    } catch {
+      field.select();
+      status.textContent = "Select Copy to keep your draft";
+    }
+  };
 }
 function detail(el, i) {
   const p = projects[i];
   el.className = "detail";
+  const labels = ["Overview", "Interface", "Details"];
   el.innerHTML =
     '<button class="dark">↓ Back</button><h1>' +
     p.name +
-    '</h1><p>UI/UX · Preview layout</p><div class="track"><div class="browser"><div>● &nbsp;● &nbsp;●</div>' +
-    '<div class="film">' +
-    art(p) +
-    art(projects[(i + 1) % 6]) +
+    '</h1><p>UI/UX · Preview layout</p><div class="track"><div class="browser"><div class="tabs">' +
+    labels
+      .map((l, j) => '<button data-tab="' + j + '">' + l + "</button>")
+      .join("") +
+    '</div><div class="address"></div><div class="film">' +
+    labels.map((l, j) => art(projects[(i + j) % 6])).join("") +
     '</div></div></div><a class="dark" href="#study-' +
     ((i + 1) % 6) +
     '">Next study ↗</a>';
   el.querySelector("button").onclick = goBack;
   const film = el.querySelector(".film"),
     frame = film.parentElement,
-    track = frame.parentElement;
-  el.onscroll = () => {
-    const progress = Math.max(
-      0,
-      Math.min(
-        1,
-        (el.scrollTop - track.offsetTop + 85) /
-          (track.offsetHeight - frame.offsetHeight),
-      ),
+    track = frame.parentElement,
+    tabs = [...el.querySelectorAll("[data-tab]")];
+  let start, travel;
+  function sync() {
+    const y = Math.max(0, Math.min(travel, el.scrollTop - start));
+    film.style.transform = "translateY(" + -y + "px)";
+    let index = 0;
+    [...film.children].forEach((c, j) => {
+      if (
+        c.offsetTop - film.firstElementChild.offsetTop <=
+        y + frame.clientHeight * 0.35
+      )
+        index = j;
+    });
+    if (y >= travel - 3) index = 2;
+    tabs.forEach((tab, j) =>
+      tab.setAttribute("aria-pressed", String(j === index)),
     );
-    film.style.transform =
-      "translateY(" +
-      -progress * (film.offsetHeight - frame.clientHeight + 48) +
-      "px)";
-  };
+    el.querySelector(".address").textContent = p.name + " / " + labels[index];
+  }
+  function fit() {
+    start = track.offsetTop - 85;
+    travel = Math.max(1, film.offsetHeight - frame.clientHeight + 78);
+    track.style.height = frame.offsetHeight + travel + "px";
+    sync();
+  }
+  tabs.forEach(
+    (tab, j) =>
+      (tab.onclick = () =>
+        glide(
+          el,
+          start +
+            Math.min(
+              travel,
+              film.children[j].offsetTop - film.firstElementChild.offsetTop,
+            ),
+        )),
+  );
+  const obs = new ResizeObserver(fit);
+  obs.observe(frame);
+  obs.observe(film);
+  el.cleanup = () => obs.disconnect();
+  el.onscroll = sync;
+  fit();
 }
 function goBack() {
   if (history.state?.from) history.back();
@@ -472,6 +688,7 @@ function route() {
   face.style.top = "";
   [home, about, works, contact, detail][i](el, Number(key.at(-1)));
   if (old) {
+    old.cleanup?.();
     old.inert = true;
     const vertical = study || current === 4,
       sign = i >= current ? 1 : -1;
@@ -487,6 +704,18 @@ function route() {
       .finished.then(() => old.remove());
     el.animate([{ transform: off(1) }, { transform: "none" }], opts);
   }
+  const header = $("header");
+  header.classList.remove("glass");
+  el.addEventListener("scroll", () => {
+    if (el === main.lastChild)
+      header.classList.toggle("glass", el.scrollTop > 10);
+  });
+  el.addEventListener("wheel", () => (el.motion = (el.motion || 0) + 1), {
+    passive: true,
+  });
+  el.addEventListener("touchstart", () => (el.motion = (el.motion || 0) + 1), {
+    passive: true,
+  });
   current = i;
 }
 onhashchange = route;

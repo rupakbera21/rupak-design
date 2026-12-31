@@ -76,13 +76,70 @@ export async function portrait(progress) {
     canvas.style.translate = "";
     tx = ty = 0;
   });
+  function scatter(e) {
+    if (reduce || box.classList.contains("away")) return;
+    const r = canvas.getBoundingClientRect(),
+      origin = box.getBoundingClientRect();
+    const left = e.clientX - r.left,
+      top = e.clientY - r.top;
+    const step = r.width / size;
+    for (let i = 0; i < 12; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const px = left + Math.cos(angle) * 14,
+        py = top + Math.sin(angle) * 14;
+      const bit = document.createElement("canvas");
+      bit.width = bit.height = 2;
+      bit
+        .getContext("2d")
+        .drawImage(canvas, px / step, py / step, 4, 4, 0, 0, 2, 2);
+      const d = r.width * (0.22 + Math.random() * 0.45);
+      bit.style.cssText =
+        "pointer-events:none;position:absolute;width:7px;height:7px;image-rendering:pixelated;left:" +
+        (r.left + px - origin.left) +
+        "px;top:" +
+        (r.top + py - origin.top) +
+        "px";
+      box.append(bit);
+      bit
+        .animate(
+          [
+            { opacity: 1, transform: "scale(1)" },
+            {
+              opacity: 0,
+              transform:
+                "translate(" +
+                Math.cos(angle) * d +
+                "px," +
+                Math.sin(angle) * d +
+                "px) scale(.3)",
+            },
+          ],
+          {
+            duration: 600 + Math.random() * 350,
+            easing: "cubic-bezier(.15,.75,.3,1)",
+          },
+        )
+        .finished.then(() => bit.remove());
+    }
+  }
+  let lastShed = 0;
+  box.addEventListener("pointermove", (e) => {
+    if (down && performance.now() - lastShed > 120) {
+      scatter(e);
+      lastShed = performance.now();
+    }
+  });
   box.onpointerdown = (e) => {
+    if (e.button || reduce) return;
+    scatter(e);
+    box.setPointerCapture(e.pointerId);
     x = (e.clientX / innerWidth) * 2 - 1;
     y = (e.clientY / innerHeight) * 2 - 1;
     tap = performance.now() / 1000;
     down = true;
   };
-  window.addEventListener("pointerup", () => (down = false));
+  for (const event of ["pointerup", "pointercancel", "blur"])
+    window.addEventListener(event, () => (down = false));
   function render(ms) {
     if (box.classList.contains("away") && !reduce) {
       requestAnimationFrame(render);
