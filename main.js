@@ -813,6 +813,12 @@ function route() {
   face.style.top = "";
   face.style.left = "";
   [home, about, works, contact, detail][i](el, slot);
+  // Scrolling back enters the previous long section where reading left off.
+  const fromScroll = old && scrollRoute(key);
+  if (fromScroll && i < current && (i === 1 || i === 2)) {
+    el.scrollTop = el.scrollHeight;
+    el.onscroll?.();
+  }
   const reduceAnimations = reduce || !old;
   if (!reduceAnimations && (i === 2 || i === 4)) {
     const entries = el.querySelectorAll(
@@ -837,7 +843,7 @@ function route() {
     old.smooth?.destroy();
     old.cleanup?.();
     old.inert = true;
-    const vertical = study || scrollRoute(key),
+    const vertical = study,
       rank = [1, 2, 3, 4, 3.5],
       sign = vertical || rank[i] > rank[current] ? 1 : -1;
     const off = (n) =>
@@ -902,7 +908,7 @@ function route() {
       );
     } else if (hasHead(i)) {
       face.animate(
-        [{ translate: vertical ? "0 " + main.clientHeight + "px" : sign * main.clientWidth + "px 0" }, { translate: "0 0" }],
+        [{ translate: sign * main.clientWidth + "px 0" }, { translate: "0 0" }],
         { ...opts, fill: "none" },
       );
     }

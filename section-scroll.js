@@ -1,4 +1,4 @@
-// Advance only on a new downward gesture at the end of a portfolio section.
+// Change sections only at the corresponding edge of the current page.
 export function sectionScroll(main, nav, names, reduced) {
   let pending = "",
     blockedUntil = 0,
@@ -12,21 +12,23 @@ export function sectionScroll(main, nav, names, reduced) {
       !el ||
       pending ||
       nav.classList.contains("expanded") ||
-      !el.matches(".home.ready,.about,.works")
+      !el.matches(".home.ready,.about,.works,.contacts")
     )
       return null;
     return el;
   };
-  const atEnd = (el) => {
+  const edge = (el, direction) => {
+    if (direction < 0) return !el.matches(".home") && el.scrollTop <= 2;
+    if (!direction || el.matches(".contacts")) return false;
     // Desktop previews can extend past the viewport, even when hidden.
     if (el.matches(".home") && !el.querySelector(".endlinks")) return true;
     return el.scrollHeight - el.clientHeight - el.scrollTop <= 2;
   };
-  function advance(el) {
+  function advance(el, direction) {
     const i = names.findIndex((name) =>
       el.classList.contains(name.toLowerCase()),
     );
-    pending = names[i + 1].toLowerCase();
+    pending = names[i + direction].toLowerCase();
     location.hash = pending;
   }
   window.addEventListener(
@@ -46,7 +48,9 @@ export function sectionScroll(main, nav, names, reduced) {
       )
         return;
       const el = active();
-      if (!el) return;
+      if (!el || e.target.closest("textarea,input")) return;
+      const thread = e.target.closest(".thread");
+      if (thread && (e.deltaY > 0 || thread.scrollTop > 2)) return;
       if (now < blockedUntil || consumed) {
         consumed = true;
         e.preventDefault();
@@ -56,7 +60,8 @@ export function sectionScroll(main, nav, names, reduced) {
       const dy =
         e.deltaY *
         (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? el.clientHeight : 1);
-      if (dy <= 0 || !atEnd(el)) {
+      const direction = Math.sign(dy);
+      if (!edge(el, direction)) {
         travel = 0;
         // The portrait and header are siblings of the scroll container.
         if (!el.contains(e.target)) {
@@ -66,12 +71,12 @@ export function sectionScroll(main, nav, names, reduced) {
         }
         return;
       }
-      travel += dy;
-      if (travel >= 36) {
+      travel = Math.sign(travel) === direction ? travel + dy : dy;
+      if (Math.abs(travel) >= 36) {
         consumed = true;
         e.preventDefault();
         e.stopPropagation();
-        advance(el);
+        advance(el, direction);
       }
     },
     { capture: true, passive: false },
@@ -94,7 +99,8 @@ export function sectionScroll(main, nav, names, reduced) {
         el,
         x,
         y,
-        end: atEnd(el),
+        forward: edge(el, 1),
+        backward: edge(el, -1) && !(e.target.closest(".thread")?.scrollTop > 2),
         top: el.scrollTop,
         overlay: !el.contains(e.target),
       };
@@ -119,13 +125,15 @@ export function sectionScroll(main, nav, names, reduced) {
     (e) => {
       const start = touch;
       touch = null;
-      if (!start?.end || start.el !== active() || !atEnd(start.el)) return;
+      if (!start || start.el !== active()) return;
       const dy = start.y - e.changedTouches[0].clientY;
       if (
-        dy >= 48 &&
-        dy > Math.abs(start.x - e.changedTouches[0].clientX) * 1.25
+        (dy > 0 ? start.forward : start.backward) &&
+        edge(start.el, Math.sign(dy)) &&
+        Math.abs(dy) >= 48 &&
+        Math.abs(dy) > Math.abs(start.x - e.changedTouches[0].clientX) * 1.25
       )
-        advance(start.el);
+        advance(start.el, Math.sign(dy));
     },
     { passive: true },
   );
@@ -135,25 +143,30 @@ export function sectionScroll(main, nav, names, reduced) {
       e.defaultPrevented ||
       e.repeat ||
       e.altKey ||
-      e.shiftKey ||
+      (e.shiftKey && e.key !== " ") ||
       e.ctrlKey ||
       e.metaKey ||
-      !["PageDown", "ArrowDown", " "].includes(e.key) ||
+      !["PageDown", "PageUp", "ArrowDown", "ArrowUp", " "].includes(e.key) ||
       e.target.closest("input,textarea,button,select,[contenteditable]")
     )
       return;
     const el = active();
     if (!el || performance.now() < blockedUntil) return;
     e.preventDefault();
-    if (atEnd(el)) advance(el);
-    else el.scrollBy(0, e.key === "ArrowDown" ? 48 : el.clientHeight * 0.85);
+    const direction = e.key.endsWith("Up") || e.shiftKey ? -1 : 1;
+    if (edge(el, direction)) advance(el, direction);
+    else
+      el.scrollBy(
+        0,
+        direction * (e.key.startsWith("Arrow") ? 48 : el.clientHeight * 0.85),
+      );
   });
   return (key) => {
     const fromScroll = pending !== "" && pending === key;
     pending = "";
     touch = null;
     travel = 0;
-    blockedUntil = performance.now() + (reduced ? 100 : 600);
+    blockedUntil = performance.now() + (reduced ? 100 : 520);
     return fromScroll;
   };
 }
