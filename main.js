@@ -1,3 +1,4 @@
+import { sectionScroll } from "./section-scroll.js";
 import Lenis from "lenis";
 import "@fontsource/inter-tight/latin-500.css";
 import "./style.css";
@@ -782,6 +783,7 @@ function goBack() {
   if (history.state?.from) history.back();
   else location.hash = "works";
 }
+const scrollRoute = sectionScroll(main, nav, names, reduce);
 let current = -1,
   previousHash = "";
 function route() {
@@ -835,7 +837,7 @@ function route() {
     old.smooth?.destroy();
     old.cleanup?.();
     old.inert = true;
-    const vertical = study,
+    const vertical = study || scrollRoute(key),
       rank = [1, 2, 3, 4, 3.5],
       sign = vertical || rank[i] > rank[current] ? 1 : -1;
     const off = (n) =>
@@ -900,7 +902,7 @@ function route() {
       );
     } else if (hasHead(i)) {
       face.animate(
-        [{ translate: sign * main.clientWidth + "px 0" }, { translate: "0 0" }],
+        [{ translate: vertical ? "0 " + main.clientHeight + "px" : sign * main.clientWidth + "px 0" }, { translate: "0 0" }],
         { ...opts, fill: "none" },
       );
     }
