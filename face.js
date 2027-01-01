@@ -49,12 +49,23 @@ export async function portrait(progress) {
     gy = 0,
     tx = 0,
     ty = 0;
-  let cursor;
+  const actor = personality();
+  actor.reset(performance.now());
+  let cursor, active = false, closure = 0;
+  const visible = () => !box.classList.contains("mini") && !box.classList.contains("away");
+  document.addEventListener("visibilitychange", () => {
+    active = false;
+    cursor = null;
+    moved = -Infinity;
+    tx = ty = gx = gy = closure = 0;
+    canvas.style.rotate = canvas.style.translate = "";
+  });
   window.addEventListener("pointermove", (e) => {
     if (reduce || e.pointerType === "touch") return;
     cursor = [e.clientX, e.clientY];
     moved = performance.now();
     if (box.classList.contains("mini")) return;
+    if (active && visible()) actor.move(e, moved);
     const r = box.getBoundingClientRect(),
       dx = e.clientX - r.left - r.width / 2,
       dy = e.clientY - r.top - r.height / 2;
@@ -78,12 +89,14 @@ export async function portrait(progress) {
   document.documentElement.addEventListener("pointerleave", () => {
     canvas.style.rotate = "";
     canvas.style.translate = "";
+    if (cursor && active && visible()) actor.leave(performance.now(), cursor[0] - innerWidth / 2);
     cursor = null;
     tx = ty = 0;
   });
   if (!reduce) installPortraitEffects(box, canvas);
   function render(ms) {
     if (box.classList.contains("away") && !reduce) {
+      active = false;
       requestAnimationFrame(render);
       return;
     }
@@ -92,7 +105,13 @@ export async function portrait(progress) {
       canvas.style.rotate = "";
       canvas.style.translate = "";
     }
-    let blink = 0;
+    const enabled = !fixed && !reduce && !document.hidden;
+    if (enabled && !active) actor.reset(ms);
+    active = enabled;
+    const pose = enabled ? actor.sample(ms) : null;
+    const dt = Math.max(0, ms - last);
+    closure = enabled ? Math.max(pose.blink, closure - dt / 130) : 0;
+    const blink = Math.round(closure * 100) / 100;
     if (!reduce) {
       if (cursor && ms - moved < 6000) follow();
       else if (ms - moved > 6000 && ms > next) {
@@ -102,8 +121,10 @@ export async function portrait(progress) {
         next = ms + 3200 + 2600 * Math.random();
       }
       const ease = 1 - (ms - moved < 6000 ? 0.8 : 0.94) ** (Math.max(0, ms - last) * 0.06);
-      gx += (tx - gx) * ease;
-      gy += (ty - gy) * ease;
+      const mix = pose?.weight || 0;
+      const response = mix ? 1 - Math.exp(-dt / 53) : ease;
+      gx += (tx + ((pose?.x || 0) - tx) * mix - gx) * response;
+      gy += (ty + ((pose?.y || 0) - ty) * mix - gy) * response;
       last = ms;
     }
     // Keep the original brow rhythm independent of the lip movement.
@@ -119,11 +140,21 @@ export async function portrait(progress) {
     const grin = pulse(0.45, 1.75, 3.9);
     const smile = 0.24 + Math.round(42 * grin + 28 * pulse(5, 6.15, 8.25)) / 100;
     const parting = Math.round(11 * pulse(0.95, 1.95, 3.25)) / 100;
+    const calm = 1 - (pose?.soften || 0);
+    const left = pose?.side < 0;
+    const raise = Math.round((pose?.brow || 0) * 100) / 100;
+    const smirk = Math.round((pose?.smirk || 0) * 100) / 100;
     for (const part of parts) {
       const keys = part.morphTargetDictionary;
-      part.morphTargetInfluences[keys.Smile] = smile;
-      part.morphTargetInfluences[keys["Jaw Open"]] = parting;
+      part.morphTargetInfluences[keys.Smile] = Math.round(smile * calm * 100) / 100;
+      part.morphTargetInfluences[keys["Jaw Open"]] = Math.round(parting * calm * 100) / 100;
       part.morphTargetInfluences[keys["Brow Raise"]] = brow;
+      const weights = part.morphTargetInfluences;
+      weights[keys.Blink] = blink;
+      weights[keys["Brow Up.L"]] = left ? raise : 0;
+      weights[keys["Brow Up.R"]] = left ? 0 : raise;
+      weights[keys["Smirk.L"]] = left ? smirk : 0;
+      weights[keys["Smirk.R"]] = left ? 0 : smirk;
     }
     if (fixed) shift.set(0, 0);
     else shift.set(Math.round(gx * 12) * 0.005, Math.round(gy * 8) * 0.005);
@@ -138,4 +169,117 @@ export async function portrait(progress) {
     if (!reduce) requestAnimationFrame(render);
   }
   render(performance.now());
+}
+
+// One gesture owns the face at a time. All timings use the portrait's RAF clock.
+function personality() {
+  let kind = "", began = 0, side = 1, quiet, nextBlink, blinkAt;
+  let previous, direction, turns, lastTurn, cooldown, tracking, trackedAt;
+  function reset(now) {
+    kind = "";
+    quiet = now + 8300;
+    nextBlink = now + 3900 + Math.random() * 2100;
+    blinkAt = lastTurn = trackedAt = -Infinity;
+    previous = direction = null;
+    turns = tracking = cooldown = 0;
+  }
+  function play(name, now, sign) {
+    kind = name;
+    began = now;
+    side = sign;
+    tracking = turns = 0;
+    nextBlink = now + 3100 + Math.random() * 2200;
+  }
+  function move(e, now) {
+    quiet = now + 8300;
+    if (kind === "search" || kind === "curious" || kind === "sleepy") kind = "";
+    const point = { x: e.clientX, y: e.clientY, time: now };
+    const old = previous;
+    if (!old || now - old.time > 140 || e.buttons) {
+      previous = point;
+      direction = null;
+      turns = 0;
+      return;
+    }
+    const dx = point.x - old.x, dy = point.y - old.y;
+    const length = Math.hypot(dx, dy);
+    if (length < 18) return;
+    previous = point;
+    const dt = now - old.time;
+    if (now - trackedAt > 950) tracking = 0;
+    trackedAt = now;
+    if (!kind) tracking += dt;
+    if (now < cooldown || length < dt * 1.05) return;
+    const x = dx / length, y = dy / length;
+    // Count deliberate reversals across a distance, ignoring small jitters.
+    if (direction && direction.x * x + direction.y * y < -0.68) {
+      if (direction.distance >= Math.max(90, innerWidth * 0.09)) {
+        turns = now - lastTurn < 420 ? turns + 1 : 1;
+        lastTurn = now;
+      }
+      direction = null;
+    }
+    if (!direction) direction = { x, y, distance: 0 };
+    direction.distance += length;
+    if (turns >= 3) {
+      play("dizzy", now, Math.sign(dx || dy));
+      cooldown = now + 8500;
+    }
+  }
+  function leave(now, x) {
+    previous = direction = null;
+    tracking = turns = 0;
+    if (kind !== "dizzy") play("search", now, x < 0 ? -1 : 1);
+    quiet = now + 10500;
+  }
+  function sample(now) {
+    if (!kind && tracking > 5200 && now - trackedAt < 300) {
+      play("bored", now, -1);
+    } else if (!kind && now > quiet) {
+      play(Math.random() < 0.5 ? "sleepy" : "curious", now, Math.random() < 0.5 ? -1 : 1);
+      quiet = now + 11500 + Math.random() * 6500;
+    }
+    const t = now - began;
+    const ramp = (a, b) => T.MathUtils.smoothstep(t, a, b);
+    const envelope = (a, b, c, d) => ramp(a, b) * (1 - ramp(c, d));
+    let x = 0, y = 0, weight = 0, brow = 0, smirk = 0, soften = 0, lids = 0;
+    if (kind === "search") {
+      weight = envelope(80, 230, 1490, 1900);
+      x = side * (0.72 - 1.36 * ramp(620, 750));
+      y = -0.57 + 0.94 * ramp(1070, 1210);
+      brow = 0.19 * envelope(160, 420, 1180, 1750);
+    } else if (kind === "dizzy") {
+      weight = envelope(0, 105, 570, 1100);
+      const radius = 0.76 * (1 - ramp(150, 990));
+      x = side * Math.cos(t * 0.0105) * radius;
+      y = Math.sin(t * 0.0105) * radius;
+      soften = 0.65 * weight;
+      brow = 0.18 * weight;
+      lids = envelope(850, 935, 955, 1090);
+    } else if (kind === "curious") {
+      weight = envelope(0, 190, 1140, 1530);
+      x = side * (0.51 - 0.76 * ramp(660, 780));
+      y = -0.54;
+      brow = 0.22 * envelope(120, 390, 910, 1480);
+      smirk = 0.16 * envelope(540, 990, 1350, 1960);
+    } else if (kind === "sleepy" || kind === "bored") {
+      const sleepy = kind === "sleepy";
+      weight = envelope(0, 460, 1260, 1830);
+      x = side * 0.35;
+      y = sleepy ? 0.58 : -0.7;
+      soften = 0.79 * weight;
+      lids = sleepy ? envelope(430, 890, 1140, 1560) : envelope(720, 880, 910, 1150);
+      brow = sleepy ? 0 : 0.12 * weight;
+    }
+    if (t > 2000) kind = "";
+    if (!kind && now >= nextBlink) {
+      blinkAt = now;
+      nextBlink = now + 3700 + Math.random() * 3400;
+    }
+    const age = now - blinkAt;
+    const blink = Math.max(lids, T.MathUtils.smoothstep(age, 0, 78) *
+      (1 - T.MathUtils.smoothstep(age, 96, 230)));
+    return { x, y, weight, brow, smirk, soften, blink, side };
+  }
+  return { reset, move, leave, sample };
 }
