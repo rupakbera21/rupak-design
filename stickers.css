@@ -1,0 +1,105 @@
+.file .icon.vinyl {
+  background: none;
+  outline: none;
+  cursor: grab;
+  rotate: var(--slant);
+  filter: drop-shadow(0 1px 1px #16274744) drop-shadow(1px 4px 4px #3848732e);
+  transition:
+    rotate 0.32s var(--spring),
+    transform 0.32s var(--spring),
+    filter 0.25s;
+}
+.icon.vinyl svg {
+  display: block;
+  width: 108%;
+  height: 108%;
+  overflow: visible;
+  pointer-events: none;
+}
+.foil {
+  filter: drop-shadow(0 1px 3px #13063499);
+}
+.file.drag {
+  opacity: 1;
+  z-index: 6;
+}
+.file.drag .vinyl {
+  cursor: grabbing;
+  rotate: calc(var(--slant) + var(--bend, 0deg));
+  transform: perspective(280px) rotateX(22deg) scale(1.14);
+  filter: drop-shadow(3px 12px 7px #27386550);
+}
+.file .peek:has(.prints) {
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  isolation: isolate;
+}
+.peek:has(.prints):before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  border-radius: 14px;
+  box-shadow: 0 6px 22px #33436430;
+  z-index: -1;
+}
+.prints {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  display: block;
+  --fan: inherit;
+}
+.prints img {
+  position: absolute;
+  top: 0;
+  left: 2%;
+  width: 96%;
+  aspect-ratio: 1.26;
+  object-fit: cover;
+  border: 7px solid #fff;
+  border-radius: 12px;
+  box-shadow: 0 5px 18px #20315736;
+  transition: transform 0.42s var(--spring);
+  transform-origin: 50% 88%;
+}
+.file:is(.previewing, .selected, :focus-visible):not(.muted, .drag)
+  .prints
+  img:first-child {
+  transform: translate(1%, -8%) rotate(calc(11deg + var(--fan, 0) * 5deg));
+}
+.file:is(.previewing, .selected, :focus-visible):not(.muted, .drag)
+  .prints
+  img:last-child {
+  transform: translate(-1%, -5%) rotate(calc(-9deg + var(--fan, 0) * 4deg));
+}
+.home:has(.file:is(.previewing, .selected, :focus-visible):not(.muted, .drag))
+  .file:not(:is(.previewing, .selected, :focus-visible)),
+.home:has(.previewing:not(.muted, .drag)) :is(.bubble, .intro),
+#sky:has(.home .previewing:not(.muted, .drag)) #face:not(.mini, .bio, .away) {
+  filter: blur(2.3px) saturate(0.83);
+}
+.home .file,
+.home .bubble,
+.home .intro {
+  transition: filter 0.32s ease;
+}
+#sky:has(.home) #face:not(.mini, .bio, .away) {
+  transition:
+    margin-top 0.7s var(--out),
+    filter 0.32s ease;
+}
+@media (max-width: 620px) {
+  .file .peek:has(.prints) {
+    width: min(220px, 65vw);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home .file,
+  .home .icon,
+  .prints img,
+  .file .peek {
+    transition: none !important;
+  }
+}

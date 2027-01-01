@@ -1,3 +1,4 @@
+import {vinyl} from "./stickers.js";
 import { sectionScroll } from "./section-scroll.js";
 import Lenis from "lenis";
 import "@fontsource/inter-tight/latin-500.css";
@@ -475,18 +476,20 @@ function home(el) {
       (matchMedia("(hover:none)").matches ? "Tap again" : "Double-click") +
       " to open</span></span>";
     el.append(b);
+    vinyl(b,i,p,reduce);
     const preview = b.querySelector(".peek");
     const align = () => {
       const mid = b.offsetLeft,
         w = preview.offsetWidth,
         h = preview.offsetHeight;
-      const left = Math.max(8, Math.min(mid - w / 2, el.clientWidth - w - 8));
+      const inset = Math.max(8, Math.min(42, (el.clientWidth - w) / 2));
+      const left = Math.max(inset, Math.min(mid - w / 2, el.clientWidth - w - inset));
       const top = b.offsetTop - b.offsetHeight / 2,
-        below = top - h - 12 < 8;
+        below = top - h - 12 < 105 && top + b.offsetHeight + h + 78 < el.clientHeight;
       const preferred = below
-        ? b.offsetTop + b.offsetHeight / 2 + 42
+        ? b.offsetTop + b.offsetHeight / 2 + 66
         : top - h - 12;
-      const y = Math.max(8, Math.min(preferred, el.clientHeight - h - 8));
+      const y = Math.max(8, Math.min(preferred, el.clientHeight - h - 12));
       preview.style.left = left - mid + b.offsetWidth / 2 + "px";
       preview.style.top = y - top + "px";
       preview.style.transformOrigin =
