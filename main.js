@@ -1,3 +1,4 @@
+import { readIntro, readRow } from "./attention.js";
 import { soundtrack } from "./sound.js";
 import { viewer } from "./viewer.js";
 import { slide } from "./ambience.js";
@@ -671,6 +672,7 @@ function welcome(el, instant) {
         caret?.classList.remove("caret");
         at?.classList.add("caret");
         caret = at;
+        if (at && at.textContent.trim()) readIntro(el, at);
       }
       if (now - started < time + 1800) requestAnimationFrame(tick);
       else caret?.classList.remove("caret");
@@ -714,6 +716,7 @@ function about(el) {
     );
   }
   const items = [...el.querySelectorAll(".row")];
+  let previousTop = el.scrollTop;
   const update = () => {
     if (main.lastChild !== el) return;
     const center = el.clientHeight / 2,
@@ -724,10 +727,17 @@ function about(el) {
     );
     face.style.top = 36 + 14 * (1 - (1 - ratio) ** 3) + "%";
     const cy = el.scrollTop + center;
+    const moving = !reduce && el.scrollTop !== previousTop;
+    previousTop = el.scrollTop;
+    let nearest, proximity = 1;
     for (const row of items) {
       const delta =
         (row.offsetTop + row.offsetHeight / 2 - cy) /
         (radius + row.offsetHeight * 0.55 + 26);
+      if (moving && Math.abs(delta) < Math.abs(proximity)) {
+        nearest = row;
+        proximity = delta;
+      }
       const spread = Math.sqrt(Math.max(0, 1 - delta * delta)) * (radius + 10);
       row.style.setProperty("--push", spread + "px");
       row.classList.toggle(
@@ -735,6 +745,7 @@ function about(el) {
         row.offsetTop < el.scrollTop + el.clientHeight - 24,
       );
     }
+    if (nearest) readRow(el, nearest, proximity);
   };
   el.onscroll = update;
   el.querySelector("button").onclick = () =>

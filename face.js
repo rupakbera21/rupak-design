@@ -1,3 +1,4 @@
+import { attention } from "./attention.js";
 import { projectLooks } from "./project-looks.js";
 import { studioFinish } from "./studio.js";
 import { installPortraitEffects } from "./portrait-effects.js";
@@ -115,11 +116,12 @@ export async function portrait(progress) {
     const pose = enabled ? actor.sample(ms) : null;
     const dt = Math.max(0, ms - last);
     const reaction = projects?.update(enabled && !box.classList.contains("bio"), dt);
+    const glance = !reduce && attention(ms, box);
     const blend = (base, key) => reaction
       ? base + ((reaction.look[key] || 0) - base) * reaction.weight
       : base;
     closure = enabled ? Math.max(pose.blink, closure - dt / 130) : 0;
-    const blink = Math.round(closure * 100) / 100;
+    const blink = Math.round(Math.max(closure, glance?.blink || 0) * 100) / 100;
     if (!reduce) {
       if (cursor && ms - moved < 6000) follow();
       else if (ms - moved > 6000 && ms > next) {
@@ -130,9 +132,13 @@ export async function portrait(progress) {
       }
       const ease = 1 - (ms - moved < 6000 ? 0.8 : 0.94) ** (Math.max(0, ms - last) * 0.06);
       const mix = pose?.weight || 0;
-      const response = mix ? 1 - Math.exp(-dt / 53) : ease;
-      gx += (tx + ((pose?.x || 0) - tx) * mix - gx) * response;
-      gy += (ty + ((pose?.y || 0) - ty) * mix - gy) * response;
+      const weight = glance?.weight || 0;
+      const response = weight ? 1 - Math.exp(-Math.min(dt, 60) / 62)
+        : mix ? 1 - Math.exp(-dt / 53) : ease;
+      const aimX = tx + ((pose?.x || 0) - tx) * mix;
+      const aimY = ty + ((pose?.y || 0) - ty) * mix;
+      gx += (aimX + ((glance?.x || 0) - aimX) * weight - gx) * response;
+      gy += (aimY + ((glance?.y || 0) - aimY) * weight - gy) * response;
       last = ms;
     }
     // Keep the original brow rhythm independent of the lip movement.
@@ -159,11 +165,11 @@ export async function portrait(progress) {
     const smirk = Math.round(smirkLevel * 100) / 100;
     for (const part of parts) {
       const keys = part.morphTargetDictionary;
-      part.morphTargetInfluences[keys.Smile] = Math.round(blend(smile * calm, "smile") * 100) / 100;
+      part.morphTargetInfluences[keys.Smile] = Math.round(blend(smile * calm + (glance?.smile || 0), "smile") * 100) / 100;
       part.morphTargetInfluences[keys["Jaw Open"]] = Math.round(blend(parting * calm, "jaw") * 100) / 100;
       part.morphTargetInfluences[keys["Brow Raise"]] = brow;
       const weights = part.morphTargetInfluences;
-      weights[keys["Brow Up.L"]] = blend(left ? raise : 0, "brow");
+      weights[keys["Brow Up.L"]] = blend(Math.max(left ? raise : 0, Math.round((glance?.brow || 0)*100)/100), "brow");
       weights[keys["Brow Up.R"]] = blend(left ? 0 : raise, "other");
       weights[keys["Smirk.L"]] = blend(left ? smirk : 0, "other");
       weights[keys["Smirk.R"]] = blend(left ? 0 : smirk, "smirk");

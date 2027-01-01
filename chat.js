@@ -1,3 +1,4 @@
+import { writing, delivered } from "./attention.js";
 import "./chat.css";
 const icon = (content) =>
   '<svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' +
@@ -112,7 +113,10 @@ export function contact(el) {
   };
   field.value = draft;
   update();
-  field.oninput = update;
+  field.oninput = () => {
+    update();
+    if (!reduce) writing(el, field);
+  };
   function insert(text) {
     if (field.value.length - (field.selectionEnd - field.selectionStart) + text.length > field.maxLength) {
       status.textContent = "3,000 character limit";
@@ -120,6 +124,7 @@ export function contact(el) {
     }
     field.setRangeText(text, field.selectionStart, field.selectionEnd, "end");
     update();
+    if (!reduce) writing(el, field);
     field.focus({ preventScroll: true });
   }
   get(".starters").onclick = (e) => {
@@ -222,6 +227,7 @@ export function contact(el) {
       if (field.value.trim() === value) field.value = "";
       update();
       thread.scrollTop = thread.scrollHeight;
+      if (!reduce) delivered(el, preview);
       if (!reduce && preview.offsetHeight < thread.clientHeight) {
         preview.style.animation = "none";
         const dest = preview.getBoundingClientRect();

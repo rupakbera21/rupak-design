@@ -1,3 +1,4 @@
+import { readTitle } from "./attention.js";
 import * as T from "three";
 
 // Portrait-local coordinates, 360 units across. Everything shares the head's
@@ -191,7 +192,7 @@ const looks = new Map([
 export function projectLooks(scene) {
   const main = document.querySelector("main");
   const cache = new Map();
-  let target,
+  let reading, target,
     current,
     mesh,
     amount = 0,
@@ -220,7 +221,7 @@ export function projectLooks(scene) {
     if (!enabled) {
       dirty = true;
       if (mesh) mesh.visible = false;
-      target = current = mesh = null;
+      reading = target = current = mesh = null;
       amount = 0;
       stamp = "";
       return;
@@ -233,6 +234,9 @@ export function projectLooks(scene) {
         home?.querySelector(".file:focus-visible:not(.muted,.drag)") ||
         home?.querySelector(".file.selected:not(.muted,.drag)");
       target = looks.get(button?.dataset.project);
+      const next = target ? button : null;
+      if (reading !== next) readTitle(next);
+      reading = next;
     }
     if (current && current !== target) {
       amount = Math.max(0, amount - dt / 165);
