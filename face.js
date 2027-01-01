@@ -106,14 +106,24 @@ export async function portrait(progress) {
       gy += (ty - gy) * ease;
       last = ms;
     }
-    // A light resting smile, with a slow, subtle lift on the main portrait.
+    // Keep the original brow rhythm independent of the lip movement.
     const still = fixed || reduce;
     const lift = still ? 0 : (1 - Math.cos((ms - start) * Math.PI / 5600)) / 2;
-    const smile = Math.round((0.24 + lift * 0.14) * 100) / 100;
+    const brow = Math.round(lift * 14) * 0.0018;
+    // A gentle smile followed by a smaller, closed-lip smile. Leave the
+    // Contacts avatar and reduced-motion portrait at their resting pose.
+    const phase = still ? 0 : ((ms - start) / 1000) % 9.6;
+    const pulse = (begin, peak, end) =>
+      T.MathUtils.smoothstep(phase, begin, peak) *
+      (1 - T.MathUtils.smoothstep(phase, peak, end));
+    const grin = pulse(0.45, 1.75, 3.9);
+    const smile = 0.24 + Math.round(42 * grin + 28 * pulse(5, 6.15, 8.25)) / 100;
+    const parting = Math.round(11 * pulse(0.95, 1.95, 3.25)) / 100;
     for (const part of parts) {
       const keys = part.morphTargetDictionary;
       part.morphTargetInfluences[keys.Smile] = smile;
-      part.morphTargetInfluences[keys["Brow Raise"]] = (smile - 0.24) * 0.18;
+      part.morphTargetInfluences[keys["Jaw Open"]] = parting;
+      part.morphTargetInfluences[keys["Brow Raise"]] = brow;
     }
     if (fixed) shift.set(0, 0);
     else shift.set(Math.round(gx * 12) * 0.005, Math.round(gy * 8) * 0.005);
