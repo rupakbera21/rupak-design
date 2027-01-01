@@ -432,7 +432,7 @@ function home(el) {
   if (narrow) {
     el.insertAdjacentHTML(
       "beforeend",
-      '<div class="endlinks"><a class="dark" href="#contacts">Contact Me ↗</a><a href="https://github.com/rupakbera21">GitHub ↗</a>Copyright © 2026 by Rupak Bera.</div>',
+      '<div class="endlinks"><a class="dark" href="#contacts">Contact Me ↗</a><a href="https://github.com/rupakbera21">GitHub ↗</a></div>',
     );
     el.onscroll = () => {
       if (main.lastChild === el) face.style.marginTop = -el.scrollTop + "px";

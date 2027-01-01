@@ -48,7 +48,6 @@ export function soundtrack(el) {
   if(el.matches(".contacts")){
     const box = document.createElement("div");
     box.className = "song-notes";
-    credits(box);
     const copy = document.createElement("span");
     copy.textContent = "Copyright © 2026 by Rupak Bera.";
     box.append(copy);
