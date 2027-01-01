@@ -84,6 +84,9 @@ export function sectionScroll(main, nav, names, reduced) {
       const decaying = !fresh && Math.abs(dy) < Math.abs(lastDelta);
       lastDelta = dy;
       lastWheel = now;
+      if (now < blockedUntil && !edge(el, direction, position(el))) {
+        e.preventDefault(); e.stopPropagation(); consumed = true; return;
+      }
       if (fresh) {
         consumed = false;
         travel = 0;
@@ -129,6 +132,7 @@ export function sectionScroll(main, nav, names, reduced) {
         forward: edge(el, 1),
         backward: edge(el, -1) && !(e.target.closest(".thread")?.scrollTop > 2),
         top: el.scrollTop,
+        sliding: performance.now() < blockedUntil,
         overlay: !el.contains(e.target),
       };
     },
@@ -137,12 +141,17 @@ export function sectionScroll(main, nav, names, reduced) {
   window.addEventListener(
     "touchmove",
     (e) => {
-      if (!touch || !touch.overlay || e.touches.length !== 1) return;
+      if (!touch || e.touches.length !== 1) return;
+      if (touch.sliding && touch.el.matches(".about")) {
+        if (e.cancelable) e.preventDefault();
+        return;
+      }
+      if (!touch.overlay) return;
       const dy = touch.y - e.touches[0].clientY;
       if (Math.abs(dy) > Math.abs(touch.x - e.touches[0].clientX))
         touch.el.scrollTop = touch.top + dy;
     },
-    { passive: true },
+    { passive: false },
   );
   window.addEventListener("touchcancel", () => {
     touch = null;
@@ -191,6 +200,7 @@ export function sectionScroll(main, nav, names, reduced) {
   return (key) => {
     const fromScroll = pending !== "" && pending === key;
     clearTimeout(queued);
+    consumed = true;
     pending = "";
     touch = null;
     travel = 0;

@@ -811,6 +811,7 @@ function goBack() {
 const scrollRoute = sectionScroll(main, nav, names, reduce);
 let current = -1,
   previousHash = "";
+history.scrollRestoration = "manual";
 function route() {
   const key = location.hash.slice(1).toLowerCase(),
     slot = projects.findIndex((p, j) => p.id === key || key === "study-" + j),
@@ -826,8 +827,17 @@ function route() {
     history.replaceState({ from: previousHash }, "");
   previousHash = key || "home";
   const oldRect = face.getBoundingClientRect();
+  // Capture the interpolated pose before tearing down any previous transition.
+  face.getAnimations().forEach(a => a.cancel());
+  for (const stale of main.querySelectorAll("section[inert]")) stale.remove();
   const old = main.lastChild,
     el = document.createElement("section");
+  if (old) {
+    old.smooth?.destroy();
+    old.cleanup?.();
+    old.inert = true;
+    old.getAnimations().forEach(a => a.cancel());
+  }
   main.append(el);
   document
     .querySelectorAll("nav a")
@@ -840,7 +850,10 @@ function route() {
   [home, about, works, contact, detail][i](el, slot);
   // Scrolling back enters the previous long section where reading left off.
   const fromScroll = old && scrollRoute(key);
-  if (fromScroll && i < current && (i === 1 || i === 2)) {
+  if (!(fromScroll && i < current && (i === 1 || i === 2))) {
+    el.scrollTop = 0;
+    if (i === 1) el.onscroll();
+  } else {
     el.scrollTop = el.scrollHeight;
     el.onscroll?.();
   }
@@ -865,9 +878,6 @@ function route() {
     );
   }
   if (old) {
-    old.smooth?.destroy();
-    old.cleanup?.();
-    old.inert = true;
     const vertical = study,
       rank = [1, 2, 3, 4, 3.5],
       sign = vertical || rank[i] > rank[current] ? 1 : -1;
@@ -880,7 +890,7 @@ function route() {
       fill: "both",
     };
     const hasHead = (n) => [0, 1, 3].includes(n);
-    face.getAnimations().forEach((a) => a.cancel());
+
     const startRect = face.getBoundingClientRect();
     if (hasHead(i) && hasHead(current)) {
       face.animate(
@@ -914,35 +924,39 @@ function route() {
             height: startRect.height + "px",
           },
         ],
-        { ...opts, duration: reduce ? 0 : 650, fill: "none" },
+        { ...opts, duration: reduce ? 0 : 650, fill: "backwards" },
       );
     } else if (hasHead(current)) {
       const lift =
         oldRect.top + oldRect.height / 2 - main.getBoundingClientRect().top;
+      const previousPose = {
+        left: oldRect.left + oldRect.width/2 - main.getBoundingClientRect().left + "px",
+        width: oldRect.width + "px", height: oldRect.height + "px"
+      };
       face.animate(
         [
-          { top: lift + "px", opacity: 1, translate: "0 0" },
+          { ...previousPose, top: lift + "px", opacity: 1, translate: "0 0" },
           {
-            top: lift + "px",
+            ...previousPose, top: lift + "px",
             opacity: 1,
             translate: vertical
               ? "0 -" + main.clientHeight + "px"
               : -sign * main.clientWidth + "px 0",
           },
         ],
-        { ...opts, fill: "none" },
+        { ...opts, fill: "backwards" },
       );
     } else if (hasHead(i)) {
       face.animate(
         [{ translate: sign * main.clientWidth + "px 0" }, { translate: "0 0" }],
-        { ...opts, fill: "none" },
+        { ...opts, fill: "backwards" },
       );
     }
     if (!vertical && !reduce) slide(old, el, sign, opts);
     else {
       old
         .animate([{ transform: "none" }, { transform: off(-1) }], opts)
-        .finished.then(() => old.remove());
+        .finished.then(() => old.remove(), () => old.remove());
       el.animate([{ transform: off(1) }, { transform: "none" }], opts);
     }
   }

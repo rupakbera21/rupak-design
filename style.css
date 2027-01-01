@@ -1342,3 +1342,8 @@ header .dark:hover:after {
     margin: 0;
   }
 }
+
+/* The rounded viewport must never scroll to reveal a translated slide. */
+#sky, main { overflow: clip; }
+main > section { overflow-anchor: none; overscroll-behavior: contain; }
+#sky #face:is(.mini,.away,.bio) { transition: none; }
