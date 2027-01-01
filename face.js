@@ -97,35 +97,23 @@ export async function portrait(progress) {
       if (cursor && ms - moved < 6000) follow();
       else if (ms - moved > 6000 && ms > next) {
         const rest = Math.random() < 0.35;
-        tx = rest ? 0 : Math.random() * 2 - 1;
-        ty = rest ? 0 : Math.random() * 1.2 - 0.6;
-        next = ms + 1400 + 2200 * Math.random();
+        tx = rest ? 0 : (Math.random() - 0.5) * 0.78;
+        ty = rest ? 0 : (Math.random() - 0.5) * 0.46;
+        next = ms + 3200 + 2600 * Math.random();
       }
-      const ease = 1 - 0.8 ** (Math.max(0, ms - last) * 0.06);
+      const ease = 1 - (ms - moved < 6000 ? 0.8 : 0.94) ** (Math.max(0, ms - last) * 0.06);
       gx += (tx - gx) * ease;
       gy += (ty - gy) * ease;
       last = ms;
-      const phase = (Math.max(0, ms - start - 2000) % 8000) / 8000;
-      // Three 128 ms expression stages, held and then reversed.
-      function expression(begin) {
-        const edge = Math.min(phase - begin, begin + 0.228 - phase);
-        return [0, 0.016, 0.032].reduce(
-          (v, at) => v + T.MathUtils.smoothstep(edge, at, at + 0.016) / 3,
-          0,
-        );
-      }
-      const smile = fixed ? 0 : expression(0.06),
-        pout = fixed ? 0 : expression(0.54);
-      for (const part of parts)
-        for (const [key, value] of Object.entries({
-          Blink: blink,
-          Smile: smile * 0.82,
-          Pucker: pout * 0.78,
-          Frown: pout * 0.16,
-          "Brow Raise": smile * 0.28,
-          "Brow Worry": pout * 0.23,
-        }))
-          part.morphTargetInfluences[part.morphTargetDictionary[key]] = value;
+    }
+    // A light resting smile, with a slow, subtle lift on the main portrait.
+    const still = fixed || reduce;
+    const lift = still ? 0 : (1 - Math.cos((ms - start) * Math.PI / 5600)) / 2;
+    const smile = Math.round((0.24 + lift * 0.14) * 100) / 100;
+    for (const part of parts) {
+      const keys = part.morphTargetDictionary;
+      part.morphTargetInfluences[keys.Smile] = smile;
+      part.morphTargetInfluences[keys["Brow Raise"]] = (smile - 0.24) * 0.18;
     }
     if (fixed) shift.set(0, 0);
     else shift.set(Math.round(gx * 12) * 0.005, Math.round(gy * 8) * 0.005);

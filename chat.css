@@ -80,8 +80,6 @@
 .thread {
   flex: 1;
   overflow: auto;
-  scrollbar-width: thin;
-  scrollbar-color: #dae6f4 transparent;
   padding: 0 21px 14px;
   min-height: 0;
   overscroll-behavior: contain;
