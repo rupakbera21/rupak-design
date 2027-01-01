@@ -56,9 +56,9 @@ header .sound-dock:not([hidden]) {
 .song-card a {margin-top:5px;color:var(--player)}
 .song-card:not([hidden]),.song-notes {display:grid;gap:3px;overflow-wrap:anywhere;text-align:center}
 .song-notes {font-size:13px;line-height:1.25;color:#304b66;letter-spacing:0;max-width:100%;padding:12px 0}
-.song-notes span:last-child {margin-top:4px;font-size:12px}
+.contacts .song-notes {justify-self:start;align-self:end;text-align:left;padding:14px 0 0 max(4px,calc(1.8vw - 16px));font-size:12px}
 .song-card a,.song-notes a {text-decoration:underline;text-underline-offset:2px}
-#sky main .contacts {grid-template-rows:auto auto;align-content:safe center;padding-bottom:18px}
+#sky main .contacts {grid-template-rows:minmax(min-content,1fr) auto;padding-bottom:clamp(12px,1.7vw,24px)}
 #sky .contacts .chat {height:clamp(365px,calc(100dvh - 275px),562px)}
 @media(max-width:760px){#sky main .endlinks{padding-bottom:80px}.song-notes{font-size:12px}}
 @media(prefers-reduced-motion:no-preference){.sound-dock:not([hidden]){animation:player-in .56s ease-out both}@keyframes player-in{from{opacity:0;translate:0 -4px}to{opacity:1;translate:0 0}}}
