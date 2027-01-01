@@ -234,5 +234,197 @@
         "alt": "Mobile screens"
       }
     ]
+  },
+  {
+    "id": "last-bench-wars",
+    "name": "Last Bench Wars",
+    "type": "Game UI & art direction",
+    "summary": "Paper darts and classroom mischief",
+    "description": "Who took Chintu’s tiffin? I turned a classroom mystery into a first-person paper dart game. Players fold a dart, line up a shot and watch for Sen Sir to turn around. The challenge was keeping the aim, timing and teacher cues readable without covering the action.",
+    "mark": "✦",
+    "bg": "#ed8007",
+    "ink": "white",
+    "cover": {
+      "src": "/cases/last-bench-wars/cover.webp",
+      "width": 1212,
+      "height": 946,
+      "alt": "Last Bench Wars"
+    },
+    "images": [
+      {
+        "src": "/cases/last-bench-wars/01.webp",
+        "width": 1536,
+        "height": 1024,
+        "alt": "Last Bench Wars key art with Chintu and his paper dart"
+      },
+      {
+        "src": "/cases/last-bench-wars/02.webp",
+        "width": 1536,
+        "height": 1450,
+        "alt": "The missing tiffin story and classroom menu"
+      },
+      {
+        "src": "/cases/last-bench-wars/03.webp",
+        "width": 1536,
+        "height": 1324,
+        "alt": "Meet Chintu, Monty and Sen Sir"
+      },
+      {
+        "src": "/cases/last-bench-wars/04.webp",
+        "width": 1536,
+        "height": 1350,
+        "alt": "Folding a paper dart at the desk"
+      },
+      {
+        "src": "/cases/last-bench-wars/05.webp",
+        "width": 1536,
+        "height": 1350,
+        "alt": "Aiming a shot in four seconds"
+      },
+      {
+        "src": "/cases/last-bench-wars/06.webp",
+        "width": 1536,
+        "height": 1152,
+        "alt": "Sen Sir turns to face the class"
+      },
+      {
+        "src": "/cases/last-bench-wars/07.webp",
+        "width": 1536,
+        "height": 1350,
+        "alt": "Direct hit and score feedback"
+      },
+      {
+        "src": "/cases/last-bench-wars/08.webp",
+        "width": 1536,
+        "height": 1450,
+        "alt": "Classmate selection screen"
+      },
+      {
+        "src": "/cases/last-bench-wars/09.webp",
+        "width": 1536,
+        "height": 1450,
+        "alt": "Pencil box with 24 ammunition and launcher combinations"
+      },
+      {
+        "src": "/cases/last-bench-wars/10.webp",
+        "width": 1536,
+        "height": 1480,
+        "alt": "A paper dart on a desk at the last bell"
+      }
+    ]
+  },
+  {
+    "id": "talli",
+    "name": "Talli",
+    "type": "Mobile app design",
+    "summary": "Pay once and split the bill with friends",
+    "description": "Four friends share brunch, but only one orders an extra croissant. I designed Talli so one person can pay the café, split the receipt equally or adjust individual shares, then see who still owes what.",
+    "mark": "◩",
+    "bg": "#fff",
+    "ink": "#679342",
+    "cover": {
+      "src": "/cases/talli/cover.webp",
+      "width": 1200,
+      "height": 938,
+      "alt": "Talli"
+    },
+    "images": [
+      {
+        "src": "/cases/talli/01.webp",
+        "width": 1600,
+        "height": 1200,
+        "alt": "Talli social payments app"
+      },
+      {
+        "src": "/cases/talli/02.webp",
+        "width": 1600,
+        "height": 1067,
+        "alt": "The problem of tracking shared brunch expenses"
+      },
+      {
+        "src": "/cases/talli/03.webp",
+        "width": 1600,
+        "height": 1044,
+        "alt": "Four friends sharing a café bill"
+      },
+      {
+        "src": "/cases/talli/04.webp",
+        "width": 1600,
+        "height": 1156,
+        "alt": "Talli logo, DM Sans typography and colour palette"
+      },
+      {
+        "src": "/cases/talli/05.webp",
+        "width": 1600,
+        "height": 1067,
+        "alt": "Payment and split flows for a single receipt"
+      },
+      {
+        "src": "/cases/talli/06.webp",
+        "width": 1600,
+        "height": 1111,
+        "alt": "Home and bill details side by side"
+      },
+      {
+        "src": "/cases/talli/07.webp",
+        "width": 1600,
+        "height": 1344,
+        "alt": "From launch to the home screen"
+      },
+      {
+        "src": "/cases/talli/08.webp",
+        "width": 1600,
+        "height": 1222,
+        "alt": "Recent contacts on the home screen"
+      },
+      {
+        "src": "/cases/talli/09.webp",
+        "width": 1600,
+        "height": 1456,
+        "alt": "Paying the café"
+      },
+      {
+        "src": "/cases/talli/10.webp",
+        "width": 1600,
+        "height": 1500,
+        "alt": "Splitting ₹2,400 equally between four people"
+      },
+      {
+        "src": "/cases/talli/11.webp",
+        "width": 1600,
+        "height": 1167,
+        "alt": "Adjusting a share for an extra croissant"
+      },
+      {
+        "src": "/cases/talli/12.webp",
+        "width": 1600,
+        "height": 1089,
+        "alt": "The brunch table and shared order"
+      },
+      {
+        "src": "/cases/talli/13.webp",
+        "width": 1600,
+        "height": 1344,
+        "alt": "Tracking outstanding payments"
+      },
+      {
+        "src": "/cases/talli/14.webp",
+        "width": 1600,
+        "height": 1222,
+        "alt": "Personalised Talli card"
+      },
+      {
+        "src": "/cases/talli/15.webp",
+        "width": 1600,
+        "height": 1500,
+        "alt": "Overview of Talli mobile screens"
+      },
+      {
+        "src": "/cases/talli/16.webp",
+        "width": 1600,
+        "height": 1011,
+        "alt": "All four friends have settled up"
+      }
+    ]
   }
 ]

@@ -234,25 +234,26 @@ function picture(image, index, alt = image.alt) {
     '">'
   );
 }
+const reservedProjects = 4;
 const published = catalog.map((p, i) => ({
   ...p,
   name: escapeHtml(p.name),
   summary: escapeHtml(p.summary),
   type: escapeHtml(p.type),
-  slot: i < 2 ? i : i + 4,
+  slot: i < reservedProjects ? i : i + projects.length - reservedProjects,
 }));
 projects.splice(
   0,
-  2,
-  ...published.slice(0, 2).map((p, i) => ({ ...projects[i], ...p })),
+  reservedProjects,
+  ...published.slice(0, reservedProjects).map((p, i) => ({ ...projects[i], ...p })),
 );
-for (const p of published.slice(2))
+for (const p of published.slice(reservedProjects))
   projects.push({ ...p, style: "--bg:" + p.bg + ";--ink:" + p.ink });
 const art = (p) =>
   '<div class="art" style="' +
   p.style +
   '">' +
-  (p.images ? picture(p.images[0], 0, "") : p.mark) +
+  (p.images ? picture(p.cover || p.images[0], 0, "") : p.mark) +
   "</div>";
 // Leave all six authored positions intact. Fill gaps outside the portrait first.
 function scatter(el, coords, narrow) {
@@ -442,6 +443,7 @@ function home(el) {
     if (!coords[i]) return;
     const b = document.createElement("button"),
       [x, y] = positions.get(i) || coords[i];
+    if (p.id === "last-bench-wars") b.dataset.wideLabel = "";
     b.className = "file" + (y < 35 ? " low" : "");
     b.style.cssText =
       p.style +
@@ -466,7 +468,7 @@ function home(el) {
       art(p) +
       '<span class="caption">' +
       p.name +
-      '<em>UI/UX</em></span><span class="summary">' +
+      '<em>' + (p.id === "last-bench-wars" ? "Game UI" : "UI/UX") + '</em></span><span class="summary">' +
       (p.summary || "Coming soon") +
       '</span><span class="hint">' +
       (matchMedia("(hover:none)").matches ? "Tap again" : "Double-click") +
