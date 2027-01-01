@@ -1,4 +1,6 @@
-import {vinyl} from "./stickers.js";
+import { sign } from "./signature.js";
+import { slide } from "./ambience.js";
+import { vinyl } from "./stickers.js";
 import { sectionScroll } from "./section-scroll.js";
 import Lenis from "lenis";
 import "@fontsource/inter-tight/latin-500.css";
@@ -247,7 +249,9 @@ const published = catalog.map((p, i) => ({
 projects.splice(
   0,
   reservedProjects,
-  ...published.slice(0, reservedProjects).map((p, i) => ({ ...projects[i], ...p })),
+  ...published
+    .slice(0, reservedProjects)
+    .map((p, i) => ({ ...projects[i], ...p })),
 );
 for (const p of published.slice(reservedProjects))
   projects.push({ ...p, style: "--bg:" + p.bg + ";--ink:" + p.ink });
@@ -470,22 +474,28 @@ function home(el) {
       art(p) +
       '<span class="caption">' +
       p.name +
-      '<em>' + (p.id === "last-bench-wars" ? "Game UI" : "UI/UX") + '</em></span><span class="summary">' +
+      "<em>" +
+      (p.id === "last-bench-wars" ? "Game UI" : "UI/UX") +
+      '</em></span><span class="summary">' +
       (p.summary || "Coming soon") +
       '</span><span class="hint">' +
       (matchMedia("(hover:none)").matches ? "Tap again" : "Double-click") +
       " to open</span></span>";
     el.append(b);
-    vinyl(b,i,p,reduce);
+    vinyl(b, i, p, reduce);
     const preview = b.querySelector(".peek");
     const align = () => {
       const mid = b.offsetLeft,
         w = preview.offsetWidth,
         h = preview.offsetHeight;
       const inset = Math.max(8, Math.min(42, (el.clientWidth - w) / 2));
-      const left = Math.max(inset, Math.min(mid - w / 2, el.clientWidth - w - inset));
+      const left = Math.max(
+        inset,
+        Math.min(mid - w / 2, el.clientWidth - w - inset),
+      );
       const top = b.offsetTop - b.offsetHeight / 2,
-        below = top - h - 12 < 105 && top + b.offsetHeight + h + 78 < el.clientHeight;
+        below =
+          top - h - 12 < 105 && top + b.offsetHeight + h + 78 < el.clientHeight;
       const preferred = below
         ? b.offsetTop + b.offsetHeight / 2 + 66
         : top - h - 12;
@@ -674,6 +684,7 @@ function about(el) {
       )
       .join("") +
     '<h2>My skills</h2><div class="row skills"><span>Prototyping</span><span>Visual design</span></div><div class="row skills"><span>3D interaction</span><span>Front-end</span></div><a class="dark" href="#works">See my work ↗</a></div>';
+  sign(el.querySelector("article"), reduce);
   const items = [...el.querySelectorAll(".row")];
   const update = () => {
     if (main.lastChild !== el) return;
@@ -915,10 +926,13 @@ function route() {
         { ...opts, fill: "none" },
       );
     }
-    old
-      .animate([{ transform: "none" }, { transform: off(-1) }], opts)
-      .finished.then(() => old.remove());
-    el.animate([{ transform: off(1) }, { transform: "none" }], opts);
+    if (!vertical && !reduce) slide(old, el, sign, opts);
+    else {
+      old
+        .animate([{ transform: "none" }, { transform: off(-1) }], opts)
+        .finished.then(() => old.remove());
+      el.animate([{ transform: off(1) }, { transform: "none" }], opts);
+    }
   }
   const header = $("header");
   header.classList.remove("glass");
