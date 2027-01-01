@@ -1,3 +1,4 @@
+import { secrets } from "./secrets.js";
 import { attention } from "./attention.js";
 import { projectLooks } from "./project-looks.js";
 import { studioFinish } from "./studio.js";
@@ -54,6 +55,7 @@ export async function portrait(progress) {
     ty = 0;
   const actor = personality();
   actor.reset(performance.now());
+  const hiddenReaction = reduce ? null : secrets(box, canvas, actor.reset);
   let cursor, active = false, closure = 0;
   let raiseLevel = 0, smirkLevel = 0, calmLevel = 1, left = false;
   const visible = () => !box.classList.contains("mini") && !box.classList.contains("away");
@@ -100,6 +102,7 @@ export async function portrait(progress) {
   if (!reduce) installPortraitEffects(box, canvas);
   function render(ms) {
     if (box.classList.contains("away") && !reduce) {
+      hiddenReaction(ms, false);
       projects.update(false, 0);
       active = false;
       requestAnimationFrame(render);
@@ -116,12 +119,13 @@ export async function portrait(progress) {
     const pose = enabled ? actor.sample(ms) : null;
     const dt = Math.max(0, ms - last);
     const reaction = projects?.update(enabled && !box.classList.contains("bio"), dt);
-    const glance = !reduce && attention(ms, box);
+    const secret = hiddenReaction?.(ms, enabled && !reaction && !box.classList.contains("bio"));
+    const glance = secret || (!reduce && attention(ms, box));
     const blend = (base, key) => reaction
       ? base + ((reaction.look[key] || 0) - base) * reaction.weight
       : base;
     closure = enabled ? Math.max(pose.blink, closure - dt / 130) : 0;
-    const blink = Math.round(Math.max(closure, glance?.blink || 0) * 100) / 100;
+    const blink = Math.round(Math.max(closure * (1 - (secret?.weight || 0)), glance?.blink || 0) * 100) / 100;
     if (!reduce) {
       if (cursor && ms - moved < 6000) follow();
       else if (ms - moved > 6000 && ms > next) {
@@ -163,16 +167,30 @@ export async function portrait(progress) {
     const calm = calmLevel;
     const raise = Math.round(raiseLevel * 100) / 100;
     const smirk = Math.round(smirkLevel * 100) / 100;
+    const express = (base, target) => secret
+      ? Math.round((base + (target - base) * secret.weight) * 100) / 100
+      : base;
     for (const part of parts) {
       const keys = part.morphTargetDictionary;
-      part.morphTargetInfluences[keys.Smile] = Math.round(blend(smile * calm + (glance?.smile || 0), "smile") * 100) / 100;
-      part.morphTargetInfluences[keys["Jaw Open"]] = Math.round(blend(parting * calm, "jaw") * 100) / 100;
+      part.morphTargetInfluences[keys.Smile] = Math.round(blend(express(smile * calm + (secret ? 0 : glance?.smile || 0), secret?.smile), "smile") * 100) / 100;
+      part.morphTargetInfluences[keys["Jaw Open"]] = Math.round(blend(express(parting * calm, 0), "jaw") * 100) / 100;
       part.morphTargetInfluences[keys["Brow Raise"]] = brow;
       const weights = part.morphTargetInfluences;
-      weights[keys["Brow Up.L"]] = blend(Math.max(left ? raise : 0, Math.round((glance?.brow || 0)*100)/100), "brow");
+      weights[keys["Brow Up.L"]] = blend(Math.max(left ? raise : 0, Math.round((secret ? 0 : glance?.brow || 0)*100)/100), "brow");
       weights[keys["Brow Up.R"]] = blend(left ? 0 : raise, "other");
       weights[keys["Smirk.L"]] = blend(left ? smirk : 0, "other");
       weights[keys["Smirk.R"]] = blend(left ? 0 : smirk, "smirk");
+      weights[keys["Brow Furrow"]] = Math.round((secret?.furrow || 0) * 100) / 100;
+      if (secret) {
+        const onLeft = secret.side < 0;
+        for (const suffix of ["L", "R"]) {
+          // Model left is viewer right. Lift the opposite brow to the wink.
+          const same = (suffix === "R") === onLeft;
+          const up = keys["Brow Up." + suffix], lip = keys["Smirk." + suffix];
+          weights[up] = express(weights[up], same ? 0 : secret.brow);
+          weights[lip] = express(weights[lip], same ? secret.smirk : 0);
+        }
+      }
     }
     if (fixed) shift.set(0, 0);
     else shift.set(Math.round(gx * 12) * 0.005, Math.round(gy * 8) * 0.005);
@@ -183,6 +201,7 @@ export async function portrait(progress) {
       gy,
       blink,
       parts[0].morphTargetInfluences.join(",") + ":" + shift.x + ":" + shift.y + ":" + (projects?.stamp || ""),
+      secret ? secret.side * Math.round(secret.wink * 100) / 100 : 0,
     );
     if (!reduce) requestAnimationFrame(render);
   }

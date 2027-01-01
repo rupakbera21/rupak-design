@@ -11,7 +11,7 @@ export function eyePass(renderer, size) {
     uniforms: {
       portrait: { value: target.texture },
       look: { value: offset },
-      closure: { value: 0 },
+      lids: { value: new T.Vector2() },
     },
     vertexShader:
       "varying vec2 v; void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}",
@@ -19,12 +19,13 @@ export function eyePass(renderer, size) {
  varying vec2 v;
  uniform sampler2D portrait;
  uniform vec2 look;
- uniform float closure;
+ uniform vec2 lids;
  vec4 sampleAt(vec2 p){return texture2D(portrait,vec2(p.x,322.-p.y)/322.);}
  void main(){
  vec2 p=vec2(v.x,1.-v.y)*322.;
  vec4 base=sampleAt(p);
  float side=sign(p.x-161.);
+ float closure=side<0.?lids.x:lids.y;
  vec2 local=vec2(abs(p.x-161.)-40.5,p.y-199.5);
  // The inner corner sits lower than the outer corner. Use separate lid
  // curves so the whole baked iris is covered without painting the lashes.
@@ -88,10 +89,12 @@ export function eyePass(renderer, size) {
   let lastPose,
     lastX = Infinity,
     lastY = Infinity;
-  return (model, view, x, y, blink, pose) => {
+  return (model, view, x, y, blink, pose, wink = 0) => {
+    const left = Math.max(blink, -wink), right = Math.max(blink, wink);
+    const lids = material.uniforms.lids.value;
     if (
       pose === lastPose &&
-      blink === material.uniforms.closure.value &&
+      left === lids.x && right === lids.y &&
       Math.abs(x - lastX) < 0.0005 &&
       Math.abs(y - lastY) < 0.0005
     )
@@ -99,7 +102,7 @@ export function eyePass(renderer, size) {
     lastX = x;
     lastY = y;
     offset.set(x * 8.04, y * (y > 0 ? 4.025 : 1.46));
-    material.uniforms.closure.value = blink;
+    lids.set(left, right);
     if (pose !== lastPose) {
       renderer.setRenderTarget(target);
       renderer.render(model, view);
