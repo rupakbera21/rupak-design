@@ -1,0 +1,149 @@
+import track from "./music.json";
+import source from "./music-source.js";
+import "./sound.css";
+
+const audio = new Audio();
+audio.preload = "none";
+audio.loop = true;
+audio.src = source;
+const prompt = document.createElement("button");
+prompt.className = "sound-invite";
+prompt.textContent = "♪  Tap to play";
+prompt.setAttribute("aria-label", "Play background music");
+const dock = document.createElement("div");
+dock.className = "sound-dock";
+dock.hidden = true;
+dock.setAttribute("role","group");
+dock.setAttribute("aria-label","Music player");
+dock.innerHTML = `<button class="sound-toggle" aria-label="Play music">▶</button>
+<canvas width="80" height="44" aria-hidden="true"></canvas>
+<input type="range" aria-label="Music volume" min="0" max="100" value="18">
+<button class="sound-info" aria-label="Music credits" aria-expanded="false">ⓘ</button>
+<div class="song-card" hidden></div><span role="status"></span>`;
+document.body.append(prompt,dock);
+const [toggle,info] = dock.querySelectorAll("button");
+const range = dock.querySelector("input"), card = dock.querySelector(".song-card");
+const status = dock.querySelector("[role=status]");
+function credits(box) {
+  const name = document.createElement("strong"), by = document.createElement("span"), link = document.createElement("a");
+  name.textContent = track.title;
+  by.textContent = track.credit;
+  link.textContent = track.label + " " + track.link;
+  link.href = track.link;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  box.append(name, by, link);
+}
+credits(card);
+export function soundtrack(el) {
+  if(el.matches(".contacts")){
+    const box = document.createElement("div");
+    box.className = "song-notes";
+    credits(box);
+    const copy = document.createElement("span");
+    copy.textContent = "Copyright © 2026 by Rupak Bera.";
+    box.append(copy);
+    el.append(box);
+  }
+  tone(el);
+}
+const reduced = matchMedia("(prefers-reduced-motion:reduce)").matches;
+function follow(e) {
+  if(e.pointerType !== "mouse" || reduced || prompt.matches(":focus-visible")) return;
+  prompt.style.left = Math.max(8,Math.min(innerWidth-132,e.clientX+17))+"px";
+  prompt.style.top = Math.max(8,Math.min(innerHeight-48,e.clientY+19))+"px";
+}
+addEventListener("pointermove", follow);
+let ctx, volume, analyser, filter, echo, enabled=false, wantsPlay=false, frame;
+const bars = dock.querySelector("canvas").getContext("2d");
+const bins = new Uint8Array(128);
+function draw() {
+  bars.clearRect(0,0,80,44);
+  bars.fillStyle = "#416f99";
+  if(analyser) analyser.getByteFrequencyData(bins);
+  for(let i=0;i<9;i++){
+    const h = audio.paused ? 4 : 5+bins[1+i*i]*.14;
+    bars.fillRect(i*9+2,22-h/2,5,h);
+  }
+  if(!audio.paused && !reduced) frame=requestAnimationFrame(draw);
+}
+// Only process the selected recording. A quiet, filtered early reflection
+// changes with each room and the live energy of the current track.
+function tone(el) {
+  if(!ctx || !filter || !el) return;
+  const t=ctx.currentTime;
+  filter.frequency.setTargetAtTime(el.matches(".about")?1800:el.matches(".contacts")?1050:el.matches(".works,.detail")?4700:3100,t,.32);
+  echo.gain.setTargetAtTime(el.matches(".contacts") ? .018:.045,t,.28);
+}
+function connect(){
+  if(ctx || !window.AudioContext) return;
+  ctx=new AudioContext();
+  volume=ctx.createGain(); volume.gain.value=0;
+  analyser=ctx.createAnalyser(); analyser.fftSize=256;
+  filter=ctx.createBiquadFilter(); filter.type="lowpass";
+  const delay=ctx.createDelay(); delay.delayTime.value=.093;
+  echo=ctx.createGain(); echo.gain.value=.025;
+  const input=ctx.createMediaElementSource(audio);
+  input.connect(analyser).connect(volume).connect(ctx.destination);
+  input.connect(filter).connect(delay).connect(echo).connect(volume);
+  tone(document.querySelector("main > section:last-child"));
+}
+function level(slow=false) {
+  const target=Number(range.value)/100;
+  if(volume) volume.gain.setTargetAtTime(target,ctx.currentTime,slow ? .52:.03);
+  else audio.volume=target;
+}
+function sync(){
+  toggle.textContent=wantsPlay?"Ⅱ":"▶";
+  toggle.setAttribute("aria-label",wantsPlay?"Pause music":"Play music");
+  cancelAnimationFrame(frame); draw();
+}
+let attempt=0;
+async function play(){
+  const id=++attempt;
+  status.textContent="";
+  wantsPlay=true;
+  try {
+    try { connect() } catch { ctx=volume=filter=analyser=null; }
+    if(volume) volume.gain.value=0;
+    else audio.volume=.01;
+    sync();
+    await Promise.all([ctx?.resume(),audio.play()]);
+    if(id!==attempt)return;
+    if(ctx && ctx.state!=="running") throw Error();
+    level(true);sync();
+  } catch {
+    if(id!==attempt)return;
+    wantsPlay=false;audio.pause();sync();
+    status.textContent="Playback blocked or unavailable. Press play to retry.";
+  }
+}
+function unlock(e){
+  if(enabled || (e.type==="keydown" && !["Enter"," "].includes(e.key)))return;
+  if(e.type==="keydown" && e.target.closest("button,a,input,textarea,select,[contenteditable]"))return;
+  enabled=true;
+  removeEventListener("pointermove",follow);
+  const focused=prompt.matches(":focus-visible");
+  prompt.remove();dock.hidden=false;
+  if(focused)toggle.focus({preventScroll:true});
+  play();
+}
+addEventListener("click",unlock,true);
+addEventListener("keydown",unlock,true);
+toggle.onclick=()=>{
+  if(!wantsPlay)return play();
+  attempt++;wantsPlay=false;audio.pause();sync();
+};
+range.oninput=()=>level();
+function show(open){card.hidden=!open;info.setAttribute("aria-expanded",String(open))}
+info.onclick=()=>show(card.hidden);
+addEventListener("pointerdown",e=>{if(!dock.contains(e.target))show(false)});
+addEventListener("keydown",e=>{if(e.key==="Escape"&&!card.hidden){show(false);info.focus();e.stopImmediatePropagation()}},true);
+addEventListener("click",e=>{
+  if(!wantsPlay||!echo||!e.target.closest("button,a")||dock.contains(e.target))return;
+  const t=ctx.currentTime, amount=.04+.06*(1-bins[3]/255);
+  echo.gain.cancelScheduledValues(t);
+  echo.gain.setTargetAtTime(amount,t,.018);
+  echo.gain.setTargetAtTime(document.querySelector("main > .contacts:last-child") ? .018:.045,t+.09,.11);
+});
+sync();

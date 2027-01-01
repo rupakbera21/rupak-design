@@ -1,3 +1,4 @@
+import { soundtrack } from "./sound.js";
 import { viewer } from "./viewer.js";
 import { slide } from "./ambience.js";
 import { vinyl } from "./stickers.js";
@@ -848,6 +849,7 @@ function route() {
   face.style.top = "";
   face.style.left = "";
   [home, about, works, contact, detail][i](el, slot);
+  soundtrack(el);
   // Scrolling back enters the previous long section where reading left off.
   const fromScroll = old && scrollRoute(key);
   if (!(fromScroll && i < current && (i === 1 || i === 2))) {
