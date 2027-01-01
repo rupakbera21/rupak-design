@@ -42,6 +42,7 @@ async function api(action, fields = {}) {
     .catch(() => ({ error: "Could not reach the studio service." }));
   if (!res.ok || result.error) {
     if (res.status === 401 && !$("desk").hidden) {
+      resetPasswordForm();
       clearMail();
       $("desk").hidden = $("lock").hidden = true;
       $("gate").hidden = false;
@@ -66,7 +67,7 @@ const encode = (bytes) => {
 window.addEventListener("pageshow", (e) => {
   if (e.persisted) location.reload();
 });
-let method = "password",
+let method = "send",
   waiting = false;
 function mode(next) {
   method = next;
@@ -86,9 +87,12 @@ function mode(next) {
       : "Send email code ↗";
   $("hint").textContent = code
     ? "Enter the code in your email. Check spam if it’s missing."
-    : "Only the owner can publish. Lock the studio when you’re done.";
+    : pw
+      ? "Forgot your password? Choose Email code."
+      : "Use the email address registered for this Studio.";
   note("");
 }
+mode("send");
 $("pwMode").onclick = () => mode("password");
 $("otpMode").onclick = () => mode("send");
 $("resend").onclick = () => {
@@ -122,9 +126,44 @@ async function openStudio() {
   $("gate").hidden = true;
   $("desk").hidden = $("lock").hidden = false;
   selectProject("");
+  $("accountEmail").value = $("email").value.trim();
+  $("security").open = method === "verify";
+  window.scrollTo(0, 0);
   note("");
 }
+function resetPasswordForm() {
+  $("passwordForm").reset();
+  $("accountEmail").value = "";
+  $("passwordStatus").textContent = "";
+  $("security").open = false;
+}
+$("passwordForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const form = $("passwordForm"),
+    status = $("passwordStatus");
+  if (form.inert) return;
+  if ($("newPassword").value !== $("confirmPassword").value) {
+    status.textContent =
+      "Passwords don’t match. Please re-enter the confirmation.";
+    $("confirmPassword").select();
+    return;
+  }
+  form.inert = true;
+  status.textContent = "Saving…";
+  try {
+    await api("setPassword", { password: $("newPassword").value });
+    status.textContent =
+      "Password saved. Next time choose Password to sign in.";
+  } catch (err) {
+    if (!$("desk").hidden) status.textContent = err.message;
+    else note(err.message);
+  } finally {
+    $("newPassword").value = $("confirmPassword").value = "";
+    form.inert = false;
+  }
+};
 $("lock").onclick = async () => {
+  resetPasswordForm();
   clearMail();
   $("desk").hidden = true;
   try {

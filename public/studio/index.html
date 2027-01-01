@@ -29,12 +29,12 @@
         <form id="login" method="post">
           <small>RUPAK BERA &nbsp; / &nbsp; PRIVATE</small>
           <h1>Welcome back.</h1>
-          <p>Sign in to manage the portfolio.</p>
+          <p>First visit? Use an email code to set your password.</p>
           <div class="modes" role="group" aria-label="Sign-in method">
-            <button type="button" id="pwMode" aria-pressed="true">
+            <button type="button" id="pwMode" aria-pressed="false">
               Password
             </button>
-            <button type="button" id="otpMode" aria-pressed="false">
+            <button type="button" id="otpMode" aria-pressed="true">
               Email code
             </button>
           </div>
@@ -47,10 +47,10 @@
               maxlength="254"
               placeholder="you@example.com"
           /></label>
-          <label id="passwordField"
+          <label id="passwordField" hidden
             >Password<input
               type="password"
-              id="password"
+              id="password" disabled
               required
               autocomplete="current-password"
               maxlength="256"
@@ -65,14 +65,29 @@
               disabled
               maxlength="10"
           /></label>
-          <button class="primary" id="sign">Unlock studio ↗</button>
+          <button class="primary" id="sign">Send email code ↗</button>
           <button id="resend" type="button" hidden>Send another code</button>
           <p class="note" id="hint">
-            Only the owner can publish. Lock the studio when you’re done.
+            Use the email address registered for this Studio.
           </p>
         </form>
       </section>
       <section id="desk" hidden>
+        <details id="security">
+          <summary>Set or change password</summary>
+          <form id="passwordForm" method="post">
+            <input type="email" id="accountEmail" autocomplete="username" readonly hidden>
+            <label>New password
+              <input id="newPassword" type="password" required minlength="12" maxlength="128" autocomplete="new-password">
+            </label>
+            <label>Confirm new password
+              <input id="confirmPassword" type="password" required minlength="12" maxlength="128" autocomplete="new-password">
+            </label>
+            <p class="note">Use 12–128 characters. This changes your password for this Supabase account.</p>
+            <button class="primary" id="savePassword">Save password</button>
+            <p role="status" id="passwordStatus"></p>
+          </form>
+        </details>
         <details id="inbox">
           <summary>Inbox</summary>
           <div class="bar"><button type="button" id="refreshMail">Refresh</button>

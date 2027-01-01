@@ -419,3 +419,24 @@ i:nth-child(4) {
 #mailStatus {
   color: #566881;
 }
+#security {
+  padding: 18px 22px;
+  background: #ffffffc9;
+  border-radius: 20px;
+  margin-bottom: 14px;
+}
+#security summary {
+  font-size: 18px;
+  cursor: pointer;
+  font-weight: 600;
+}
+#passwordForm {
+  max-width: 520px;
+  background: none;
+  box-shadow: none;
+  padding: 22px 0 0;
+}
+#passwordStatus {
+  margin: 12px 0 0;
+  font-size: 15px;
+}

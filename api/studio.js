@@ -192,7 +192,8 @@ module.exports = async (req, res) => {
         const { error } = await auth.signInWithOtp({
           email: address,
           options: {
-            shouldCreateUser: false,
+            // Only the configured owner can reach this branch.
+            shouldCreateUser: true,
             emailRedirectTo: "https://rupak-design.vercel.app/studio/",
           },
         });
@@ -233,6 +234,51 @@ module.exports = async (req, res) => {
     if (!token) unauth();
     const { data, error } = await auth.getUser(token);
     if (error || !allowed(data?.user)) unauth();
+    if (action === "setPassword") {
+      if (
+        typeof password !== "string" ||
+        password.length < 12 ||
+        password.length > 128 ||
+        !password.trim()
+      )
+        fail(400, "Use 12–128 characters for your new password.");
+      // The session stays in an HttpOnly cookie. Update only the verified user.
+      const endpoint = new URL("/auth/v1/user", url.trim());
+      if (endpoint.protocol !== "https:")
+        fail(503, "Check the Studio configuration.");
+      const result = await fetch(endpoint, {
+        method: "PUT",
+        redirect: "error",
+        cache: "no-store",
+        headers: {
+          apikey: key.trim(),
+          Authorization: "Bearer " + token,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ password }),
+        signal: AbortSignal.timeout(12000),
+      });
+      const response = await result.json().catch(() => ({}));
+      if (result.status === 401) unauth();
+      if (!result.ok) {
+        if (response.error_code === "same_password")
+          fail(400, "Choose a password different from your current one.");
+        if (result.status === 429)
+          fail(429, "Wait a minute before trying again.");
+        if (response.error_code === "weak_password")
+          fail(
+            400,
+            "Choose a stronger password with letters, numbers and symbols.",
+          );
+        fail(
+          400,
+          "Password update failed. Sign in with a fresh email code and try again.",
+        );
+      }
+      if (response.id !== data.user.id)
+        fail(502, "Could not confirm the password update.");
+      return res.json({ ok: true });
+    }
     if (action === "inbox") {
       const { get, list } = require("@vercel/blob");
       const { cursor } = req.body;
