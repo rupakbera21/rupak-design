@@ -26,7 +26,15 @@ export function eyePass(renderer, size) {
  vec4 base=sampleAt(p);
  float side=sign(p.x-161.);
  vec2 local=vec2(abs(p.x-161.)-40.5,p.y-199.5);
- float aperture=1.-smoothstep(.87,1.045,length(vec2(local.x/22.2,(local.y+local.x*.075)/14.1)));
+ // The inner corner sits lower than the outer corner. Use separate lid
+ // curves so the whole baked iris is covered without painting the lashes.
+ float u=local.x/22.6;
+ float arch=sqrt(max(0.,1.-u*u));
+ float corner=3.7-3.4*u;
+ float top=corner-(17.5-3.4*u)*arch;
+ float bottom=corner+(12.+2.1*u)*arch;
+ float lid=min(local.y-top,bottom-local.y);
+ float aperture=smoothstep(-.6,1.1,min(lid,22.6-abs(local.x)));
  if(aperture>0. && open>.001){
    vec2 iris=local-vec2(-1.1+side*look.x,look.y);
    float edge=1.-smoothstep(11.3,12.6,length(iris));
@@ -34,11 +42,13 @@ export function eyePass(renderer, size) {
    vec3 pupil=sampleAt(src).rgb;
    vec2 catchlight=iris-vec2(-side*4.,-5.);
    pupil+=vec3(.95,.98,1.)*(.93*exp(-dot(catchlight,catchlight)/3.1)+.38*exp(-dot(iris-vec2(side*5.,3.),iris-vec2(side*5.,3.))/1.4));
-   float shade=clamp(.98-.00062*local.x*local.x-.0012*local.y*local.y-.009*local.y*-1.,.49,1.);
-   vec3 sclera=vec3(1.,.925,.89)*shade;
-   float old=1.-smoothstep(13.,15.,length(local+vec2(6.,0.)));
-   vec3 clean=mix(base.rgb,sclera,old);
-   base.rgb=mix(base.rgb,mix(clean,pupil,edge),aperture*open);
+   // Shade a continuous eye white in linear light, with a soft upper-lid
+   // shadow and a subtle warm reflection near the inside corner.
+   float shade=.94-.21*u*u-.00065*local.y*local.y;
+   shade-=.34*exp(-max(0.,local.y-top)*.36);
+   shade-=.08*exp(-max(0.,bottom-local.y)*.46);
+   vec3 sclera=mix(vec3(.94,.94,1.),vec3(1.,.89,.86),smoothstep(.15,.98,-u))*shade;
+   base.rgb=mix(base.rgb,mix(sclera,pupil,edge),aperture*open);
  }
  gl_FragColor=base;
  #include <colorspace_fragment>
