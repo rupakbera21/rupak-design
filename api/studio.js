@@ -121,6 +121,67 @@ async function publish({ head, project: p }) {
   );
   return { head: commit.sha, catalog };
 }
+// Owner-only, bounded uploads. Never use a supplied filename as a path.
+const { createHmac } = require("node:crypto");
+function receipt(head, index, sha) {
+  return createHmac("sha256", process.env.STUDIO_GITHUB_TOKEN)
+    .update("music:"+head+":"+index+":"+sha).digest("hex");
+}
+function validateMusic(bytes) {
+  const bad = () => fail(400,"Use a complete MPEG Layer III audio file.");
+  let offset = 0;
+  if(bytes.toString("latin1",0,3)==="ID3"){
+    if(bytes.length<10 || bytes.subarray(6,10).some(x=>x>127))bad();
+    offset=10+bytes.subarray(6,10).reduce((a,b)=>128*a+b,0);
+  }
+  let frames=0;
+  while (offset+4<=bytes.length) {
+    if(bytes.length-offset===128 && bytes.toString("latin1",offset,offset+3)==="TAG")break;
+    const b=bytes[offset+1],c=bytes[offset+2],version=(b>>3)&3;
+    const rate=[44100,48000,32000][(c>>2)&3]/(version===3?1:version===2?2:4);
+    const kb=(version===3?[0,32,40,48,56,64,80,96,112,128,160,192,224,256,320]:[0,8,16,24,32,40,48,56,64,80,96,112,128,144,160])[c>>4];
+    if(bytes[offset]!==255 || (b&224)!==224 || version===1 || ((b>>1)&3)!==1 || !rate || !kb)bad();
+    offset+=Math.floor((version===3?144000:72000)*kb/rate)+((c>>1)&1);
+    frames++;
+  }
+  if(frames<3 || (offset!==bytes.length && !(bytes.length-offset===128 && bytes.toString("latin1",offset,offset+3)==="TAG")))bad();
+}
+async function musicPart({head,index,content}) {
+  if(!/^[a-f0-9]{40}$/.test(head)||!Number.isInteger(index)||index<0||index>=10||
+    typeof content!=="string"||!content.length||content.length>2800000||!/^[A-Za-z0-9+/]+={0,2}$/.test(content))
+    fail(400,"Invalid audio part.");
+  const {sha}=await github("/git/blobs",{encoding:"base64",content});
+  return {sha,proof:receipt(head,index,sha)};
+}
+async function publishMusic({head,parts,track}) {
+  if((await github("/git/ref/heads/main")).object.sha!==head)conflict();
+  if(!track || !Array.isArray(parts) || parts.length>10)fail(400,"Invalid soundtrack.");
+  const meta={title:text(track.title,100),credit:text(track.credit,140),label:text(track.label,55),link:text(track.link,320)};
+  let url;
+  try{url=new URL(meta.link)}catch{}
+  if(url?.protocol!=="https:"||url.username||url.password)fail(400,"Use a public HTTPS credit link.");
+  const entry=(path,content)=>({path,type:"blob",mode:"100644",content});
+  const tree=[entry("music.json",JSON.stringify(meta,null,2))];
+  if(parts.length){
+    const chunks=await Promise.all(parts.map(async (part,i)=>{
+      if(!part||!/^[a-f0-9]{40}$/.test(part.sha)||receipt(head,i,part.sha)!==part.proof) fail(400,"Invalid audio receipt.");
+      const blob=await github("/git/blobs/"+part.sha);
+      return Buffer.from(blob.content,"base64");
+    }));
+    const bytes=Buffer.concat(chunks);
+    if(bytes.length>20*1024*1024)fail(400,"MP3 must be 20 MB or smaller.");
+    validateMusic(bytes);
+    const {sha}=await github("/git/blobs",{encoding:"base64",content:bytes.toString("base64")});
+    tree.push({path:"studio-track.mp3",mode:"100644",type:"blob",sha},
+      entry("music-source.js",'import song from "./studio-track.mp3?url";\nexport default song;\n'));
+  }
+  const base=(await github("/git/commits/"+head)).tree.sha;
+  const next=await github("/git/trees",{base_tree:base,tree});
+  const commit=await github("/git/commits",{tree:next.sha,parents:[head],message:"Studio: update soundtrack and credits"});
+  await github("/git/refs/heads/main",{sha:commit.sha,force:false},"PATCH");
+  return {head:commit.sha};
+}
+
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "private, no-store");
   const setCookie = (token, age) =>
@@ -272,6 +333,8 @@ module.exports = async (req, res) => {
         fail(502, "Could not confirm the password update.");
       return res.json({ ok: true });
     }
+    if (action === "musicPart") return res.json(await musicPart(req.body));
+    if (action === "publishMusic") return res.json(await publishMusic(req.body));
     if (action === "inbox") {
       const { get, list } = require("@vercel/blob");
       const { cursor } = req.body;
@@ -300,7 +363,11 @@ module.exports = async (req, res) => {
         cursor: page.cursor || null,
       });
     }
-    if (action === "read") return res.json(await read());
+    if (action === "read") {
+      const page=await read();
+      const file=await github("/contents/music.json?ref="+page.head);
+      return res.json({...page,track:JSON.parse(Buffer.from(file.content,"base64").toString("utf8"))});
+    }
     if (action === "upload") {
       check(
         typeof content === "string" &&

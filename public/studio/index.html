@@ -119,6 +119,23 @@
             <p role="status" id="passwordStatus"></p>
           </form>
         </details>
+        <details id="musicPanel">
+          <summary>Music &amp; credits</summary>
+          <form id="musicForm">
+            <label id="musicDrop" style="display:grid;gap:12px;border:1px dashed #7494b0;border-radius:14px;padding:20px;cursor:pointer">
+              <span id="musicFileLabel">Drop an MP3 here or choose a file · 20 MB max</span>
+              <input type="file" id="musicFile" accept=".mp3,audio/mpeg">
+            </label>
+            <button type="button" id="musicClear">Keep current audio</button>
+            <label>Song line<input id="mtitle" required maxlength="100"></label>
+            <label>Attribution<input id="mcredit" required maxlength="140"></label>
+            <label>Link label<input id="mlabel" required maxlength="55"></label>
+            <label>Credit URL<input id="mlink" type="url" pattern="https://.+" required maxlength="320"></label>
+            <p class="note">Your MP3 and credits will be public on GitHub and the website. Only publish music you have permission to share. Without a new MP3, only the credits change.</p>
+            <button class="primary">Publish soundtrack ↗</button>
+            <p role="status" id="musicStatus"></p>
+          </form>
+        </details>
         <details id="inbox">
           <summary>Inbox</summary>
           <div class="bar">

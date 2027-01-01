@@ -44,7 +44,10 @@ const signIn = (action, email, password, code) =>
   api(action, { email, password, code });
 const logout = () => api("logout");
 async function loadCatalog() {
-  ({ head, catalog } = await api("read"));
+  const data = await api("read");
+  ({head,catalog}=data);
+  for(const key of ["title","credit","label","link"]) $("m"+key).value=data.track[key];
+  chooseSong(null);
 }
 const encode = (bytes) => {
   let s = "";
@@ -471,3 +474,49 @@ $("inbox").ontoggle = () => {
 };
 $("refreshMail").onclick = () => readMail();
 $("olderMail").onclick = () => readMail(mailPage);
+
+let selectedSong;
+const drop=$("musicDrop"), label=$("musicFileLabel"), originalLabel=label.textContent;
+function chooseSong(file) {
+  selectedSong=null;
+  $("musicStatus").textContent="";
+  label.textContent=originalLabel;
+  if(!file){$("musicFile").value="";return}
+  if(!/\.mp3$/i.test(file.name)||!file.size||file.size>20*1024*1024){
+    $("musicFile").value="";
+    $("musicStatus").textContent="Choose a valid MP3 of up to 20 MB.";
+    return;
+  }
+  selectedSong=file;
+  label.textContent=file.name+" · "+(file.size/1048576).toFixed(1)+" MB";
+}
+$("musicClear").onclick=()=>chooseSong(null);
+$("musicFile").onchange=e=>chooseSong(e.target.files[0]);
+drop.ondragover=e=>{e.preventDefault();drop.style.background="#daeefe"};
+drop.ondragleave=()=>drop.style.background="";
+drop.ondrop=e=>{
+  e.preventDefault();drop.style.background="";$("musicFile").value="";
+  chooseSong(e.dataTransfer.files[0]);
+};
+$("musicForm").onsubmit=async e=>{
+  e.preventDefault();
+  if(busy)return;
+  busy=true;$("desk").inert=true;
+  const status=$("musicStatus"),parts=[],track={};
+  try {
+    for(const key of ["title","credit","label","link"])track[key]=$("m"+key).value.trim();
+    const file=selectedSong, size=2100000;
+    if(file){
+      for(let offset=0;offset<file.size;offset+=size){
+        status.textContent="Uploading part "+(parts.length+1)+" of "+Math.ceil(file.size/size)+"…";
+        const content=encode(new Uint8Array(await file.slice(offset,offset+size).arrayBuffer()));
+        parts.push(await api("musicPart",{head,index:parts.length,content}));
+      }
+    }
+    status.textContent="Checking and publishing…";
+    ({head}=await api("publishMusic",{head,parts,track}));
+    chooseSong(null);
+    status.textContent="Saved to GitHub. The player and Contacts update after deployment.";
+  }catch(err){status.textContent=err.message}
+  finally{busy=false;$("desk").inert=false}
+};
