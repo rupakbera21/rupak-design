@@ -450,6 +450,7 @@ function home(el) {
     if (!coords[i]) return;
     const b = document.createElement("button"),
       [x, y] = positions.get(i) || coords[i];
+    if (p.id) b.dataset.project = p.id;
     if (p.id === "last-bench-wars") b.dataset.wideLabel = "";
     b.className = "file" + (y < 35 ? " low" : "");
     b.style.cssText =

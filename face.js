@@ -1,3 +1,4 @@
+import { projectLooks } from "./project-looks.js";
 import { studioFinish } from "./studio.js";
 import { installPortraitEffects } from "./portrait-effects.js";
 import { eyePass } from "./gaze.js";
@@ -41,6 +42,7 @@ export async function portrait(progress) {
     if (o.morphTargetDictionary) parts.push(o);
   });
   const reduce = matchMedia("(prefers-reduced-motion:reduce)").matches;
+  const projects = reduce ? null : projectLooks(scene);
   const draw = eyePass(renderer, size);
   let last = start,
     moved = -Infinity,
@@ -97,6 +99,7 @@ export async function portrait(progress) {
   if (!reduce) installPortraitEffects(box, canvas);
   function render(ms) {
     if (box.classList.contains("away") && !reduce) {
+      projects.update(false, 0);
       active = false;
       requestAnimationFrame(render);
       return;
@@ -111,6 +114,10 @@ export async function portrait(progress) {
     active = enabled;
     const pose = enabled ? actor.sample(ms) : null;
     const dt = Math.max(0, ms - last);
+    const reaction = projects?.update(enabled && !box.classList.contains("bio"), dt);
+    const blend = (base, key) => reaction
+      ? base + ((reaction.look[key] || 0) - base) * reaction.weight
+      : base;
     closure = enabled ? Math.max(pose.blink, closure - dt / 130) : 0;
     const blink = Math.round(closure * 100) / 100;
     if (!reduce) {
@@ -152,14 +159,14 @@ export async function portrait(progress) {
     const smirk = Math.round(smirkLevel * 100) / 100;
     for (const part of parts) {
       const keys = part.morphTargetDictionary;
-      part.morphTargetInfluences[keys.Smile] = Math.round(smile * calm * 100) / 100;
-      part.morphTargetInfluences[keys["Jaw Open"]] = Math.round(parting * calm * 100) / 100;
+      part.morphTargetInfluences[keys.Smile] = Math.round(blend(smile * calm, "smile") * 100) / 100;
+      part.morphTargetInfluences[keys["Jaw Open"]] = Math.round(blend(parting * calm, "jaw") * 100) / 100;
       part.morphTargetInfluences[keys["Brow Raise"]] = brow;
       const weights = part.morphTargetInfluences;
-      weights[keys["Brow Up.L"]] = left ? raise : 0;
-      weights[keys["Brow Up.R"]] = left ? 0 : raise;
-      weights[keys["Smirk.L"]] = left ? smirk : 0;
-      weights[keys["Smirk.R"]] = left ? 0 : smirk;
+      weights[keys["Brow Up.L"]] = blend(left ? raise : 0, "brow");
+      weights[keys["Brow Up.R"]] = blend(left ? 0 : raise, "other");
+      weights[keys["Smirk.L"]] = blend(left ? smirk : 0, "other");
+      weights[keys["Smirk.R"]] = blend(left ? 0 : smirk, "smirk");
     }
     if (fixed) shift.set(0, 0);
     else shift.set(Math.round(gx * 12) * 0.005, Math.round(gy * 8) * 0.005);
@@ -169,7 +176,7 @@ export async function portrait(progress) {
       gx,
       gy,
       blink,
-      parts[0].morphTargetInfluences.join(",") + ":" + shift.x + ":" + shift.y,
+      parts[0].morphTargetInfluences.join(",") + ":" + shift.x + ":" + shift.y + ":" + (projects?.stamp || ""),
     );
     if (!reduce) requestAnimationFrame(render);
   }
