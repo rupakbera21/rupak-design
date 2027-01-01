@@ -4,19 +4,6 @@ const light = document.createElement("div");
 light.className = "daylight";
 light.setAttribute("aria-hidden", "true");
 sky.prepend(light);
-function daylight() {
-  const hour = new Date().getHours();
-  sky.dataset.light =
-    hour < 6 || hour >= 21
-      ? "moon"
-      : hour < 11
-        ? "morning"
-        : hour < 17
-          ? "day"
-          : "dusk";
-}
-daylight();
-setInterval(daylight, 60000);
 const logo = document.querySelector("nav .logo");
 logo.insertAdjacentHTML(
   "beforeend",

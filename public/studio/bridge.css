@@ -55,9 +55,29 @@ nav a.logo {
 
 /* Shared scroll surfaces in Studio, chat and the image viewer. */
 @media (forced-colors: none) {
+  :root {
+    --scroll-start: #92b1ec;
+    --scroll-end: #677ed4;
+    --scroll-hover: #5066ca;
+  }
+  :root[data-light="morning"] {
+    --scroll-start: #8fcef4;
+    --scroll-end: #4789c5;
+    --scroll-hover: #286ea7;
+  }
+  :root[data-light="dusk"] {
+    --scroll-start: #afa9f2;
+    --scroll-end: #796bc4;
+    --scroll-hover: #6152af;
+  }
+  :root[data-light="moon"] {
+    --scroll-start: #829dd2;
+    --scroll-end: #4e649f;
+    --scroll-hover: #384d88;
+  }
   :root, textarea, .thread, .viewport {
     scrollbar-width: thin;
-    scrollbar-color: #758bc9 transparent;
+    scrollbar-color: var(--scroll-end) transparent;
   }
   @supports selector(::-webkit-scrollbar) {
     :root, textarea, .thread, .viewport {
@@ -71,10 +91,10 @@ nav a.logo {
     :is(:root, textarea, .thread, .viewport)::-webkit-scrollbar-thumb {
       border: 2px solid transparent;
       border-radius: 20px;
-      background: linear-gradient(#92b1ec, #677ed4) padding-box;
+      background: linear-gradient(var(--scroll-start), var(--scroll-end)) padding-box;
     }
     :is(:root, textarea, .thread, .viewport)::-webkit-scrollbar-thumb:hover {
-      background: #5066ca padding-box;
+      background: var(--scroll-hover) padding-box;
     }
     :is(:root, textarea, .thread, .viewport)::-webkit-scrollbar-corner {
       background: transparent;

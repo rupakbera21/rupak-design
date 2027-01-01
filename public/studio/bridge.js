@@ -1,4 +1,25 @@
 (() => {
+  // One local clock for the portfolio sky and both documents' scrollbars.
+  function daylight() {
+    const hour = new Date().getHours();
+    const theme =
+      hour < 6 || hour >= 21
+        ? "moon"
+        : hour < 11
+          ? "morning"
+          : hour < 17
+            ? "day"
+            : "dusk";
+    const root = document.documentElement;
+    if (root.dataset.light !== theme) root.dataset.light = theme;
+    const sky = document.getElementById("sky");
+    if (sky && sky.dataset.light !== theme) sky.dataset.light = theme;
+  }
+  daylight();
+  setInterval(daylight, 60000);
+  addEventListener("pageshow", daylight);
+  document.addEventListener("visibilitychange", daylight);
+
   const key = 'rub:studio-entry';
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const ease = 'cubic-bezier(.22,.78,.16,1)';
