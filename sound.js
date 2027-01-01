@@ -23,12 +23,13 @@ dock.innerHTML = `<button type="button" class="sound-toggle" aria-label="Play mu
     <g class="pause-mark"><rect x="16" y="15" width="4.4" height="14" rx="2.2"/><rect x="23.6" y="15" width="4.4" height="14" rx="2.2"/></g>
   </svg>
 </button>
-<canvas width="204" height="72" aria-hidden="true"></canvas>
+<svg class="sound-spectrum" viewBox="0 0 44 22" aria-hidden="true"></svg>
 <button type="button" class="sound-info" aria-label="Music credits" aria-expanded="false" aria-controls="track-credits">
   <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11.5V16"/><circle cx="12" cy="8" r="1.15" fill="currentColor" stroke="none"/></svg>
 </button>
 <div id="track-credits" class="song-card" hidden></div><span role="status"></span>`;
-document.body.append(prompt,dock);
+document.body.append(prompt);
+document.querySelector("header").insertBefore(dock,document.querySelector("header time"));
 const [toggle,info] = dock.querySelectorAll("button");
 const card = dock.querySelector(".song-card");
 const status = dock.querySelector("[role=status]");
@@ -63,37 +64,50 @@ function follow(e) {
 }
 addEventListener("pointermove", follow);
 let ctx, volume, analyser, filter, echo, enabled=false, wantsPlay=false, frame;
-const bars = dock.querySelector("canvas").getContext("2d");
-const bins = new Uint8Array(128);
+const spectrum = dock.querySelector(".sound-spectrum");
+const bars = Array.from({length:11},(_,i)=>{
+  const line=document.createElementNS("http://www.w3.org/2000/svg","line");
+  line.setAttribute("x1",2+i*4);
+  line.setAttribute("x2",2+i*4);
+  spectrum.append(line);
+  return line;
+});
+const bins = new Uint8Array(1024);
 const ring = toggle.querySelector(".elapsed");
 audio.addEventListener("timeupdate", () => {
   if (Number.isFinite(audio.duration) && audio.duration > 0)
     ring.setAttribute("stroke-dashoffset", 100 * (1 - audio.currentTime / audio.duration));
 });
-const envelope = new Float32Array(17);
-const ink = bars.createLinearGradient(0,0,204,0);
-ink.addColorStop(0,"#7396ba");
-ink.addColorStop(.46,"#224e83");
-ink.addColorStop(1,"#779abd");
+// Analyse the dry signal so quiet sections keep the same visual detail.
+const bands = [6900,2650,890,285,110,58,165,475,1550,4200,9800];
+const envelope = new Float32Array(bands.length);
+let previousTime=0, bassAverage=0;
 function draw() {
-  bars.clearRect(0,0,204,72);
-  bars.strokeStyle = ink;
-  bars.lineWidth = 7;
-  bars.lineCap = "round";
+  const now=performance.now();
+  const dt=Math.min(100,Math.max(1,now-previousTime));
+  previousTime=now;
   if(analyser) analyser.getByteFrequencyData(bins);
-  bars.beginPath();
-  for(let i=0;i<17;i++){
-    const distance = Math.abs(i-8);
-    const bin = 1 + distance*distance + (i<8 ? 2 : 0);
-    const energy = analyser && !reduced ? bins[bin]/255 : .63;
-    const peak = (29 - 2.7*distance) * (.71 + .29*Math.cos(i*2.36));
-    const next = audio.paused ? 0 : peak * (.22 + .78*energy);
-    envelope[i] = reduced || audio.paused ? next : envelope[i] + (next-envelope[i])*.24;
-    const h = Math.max(.1,envelope[i]);
-    bars.moveTo(6+12*i,36-h);
-    bars.lineTo(6+12*i,36+h);
+  const scale=analyser ? analyser.fftSize/ctx.sampleRate : 0;
+  function band(low,high){
+    let peak=0;
+    for(let k=Math.max(1,Math.round(low*scale)); k<=Math.min(bins.length-1,Math.round(high*scale));k++)
+      peak=Math.max(peak,bins[k]);
+    return peak/255;
   }
-  bars.stroke();
+  const bass=band(35,145);
+  bassAverage+=(bass-bassAverage)*(1-Math.exp(-dt/190));
+  const attack=Math.min(1,Math.max(0,(bass-bassAverage)*4));
+  bands.forEach((hz,i)=>{
+    const energy=band(hz*.72,hz*1.35);
+    const center=1-Math.abs(5-i)/6;
+    const next=audio.paused?0:reduced||!analyser?center*5:
+      Math.min(9.6,Math.pow(energy,1.65)*(5+center*2)+attack*center*4);
+    const value=audio.paused||reduced?next:Math.max(next,envelope[i]*Math.exp(-dt/95));
+    envelope[i]=value;
+    const half=Math.max(.05,value);
+    bars[i].setAttribute("y1",(11-half).toFixed(2));
+    bars[i].setAttribute("y2",(11+half).toFixed(2));
+  });
   if(!audio.paused && !reduced) frame=requestAnimationFrame(draw);
 }
 // Only process the selected recording. A quiet, filtered early reflection
@@ -113,7 +127,10 @@ function connect(){
   if(ctx || !window.AudioContext) return;
   ctx=new AudioContext();
   volume=ctx.createGain(); volume.gain.value=0;
-  analyser=ctx.createAnalyser(); analyser.fftSize=256;
+  analyser=ctx.createAnalyser(); analyser.fftSize=2048;
+  analyser.smoothingTimeConstant=.18;
+  analyser.minDecibels=-85;
+  analyser.maxDecibels=-8;
   filter=ctx.createBiquadFilter(); filter.type="lowpass";
   const delay=ctx.createDelay(); delay.delayTime.value=.093;
   echo=ctx.createGain(); echo.gain.value=.025;
@@ -129,6 +146,7 @@ function connect(){
   input.connect(filter).connect(delay).connect(echo).connect(compressor);
   tone(document.querySelector("main > section:last-child"));
 }
+let levelTimer;
 function level(slow=false) {
   if(volume) {
     const now=ctx.currentTime;
@@ -136,6 +154,11 @@ function level(slow=false) {
     volume.gain.setTargetAtTime(target,now,slow ? .52 : .36);
   }
   else audio.volume=target;
+  clearTimeout(levelTimer);
+  levelTimer=setTimeout(()=>{
+    const gain=volume ? volume.gain.value : audio.volume;
+    dock.setAttribute("aria-description","Automatic music level "+Math.round(gain*1000)/10+"%");
+  }, slow?3200:2300);
 }
 function sync(){
   toggle.classList.toggle("playing",wantsPlay);
@@ -187,7 +210,7 @@ addEventListener("pointerdown",e=>{if(!dock.contains(e.target))show(false)});
 addEventListener("keydown",e=>{if(e.key==="Escape"&&!card.hidden){show(false);info.focus();e.stopImmediatePropagation()}},true);
 addEventListener("click",e=>{
   if(!wantsPlay||!echo||!e.target.closest("button,a")||dock.contains(e.target))return;
-  const t=ctx.currentTime, amount=.04+.06*(1-bins[3]/255);
+  const t=ctx.currentTime, amount=.04+.06*(1-bins[24]/255);
   echo.gain.cancelScheduledValues(t);
   echo.gain.setTargetAtTime(amount,t,.018);
   echo.gain.setTargetAtTime(document.querySelector("main > .contacts:last-child") ? .018:.045,t+.09,.11);
