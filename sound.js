@@ -15,10 +15,19 @@ dock.className = "sound-dock";
 dock.hidden = true;
 dock.setAttribute("role","group");
 dock.setAttribute("aria-label","Music player");
-dock.innerHTML = `<button class="sound-toggle" aria-label="Play music">▶</button>
-<canvas width="80" height="44" aria-hidden="true"></canvas>
-<button class="sound-info" aria-label="Music credits" aria-expanded="false">ⓘ</button>
-<div class="song-card" hidden></div><span role="status"></span>`;
+dock.innerHTML = `<button type="button" class="sound-toggle" aria-label="Play music">
+  <svg viewBox="0 0 44 44" aria-hidden="true">
+    <circle class="orbit" cx="22" cy="22" r="20" />
+    <circle class="elapsed" cx="22" cy="22" r="20" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/>
+    <path class="play-mark" d="M17 15.8Q17 13.6 19 14.7L30 21Q31.7 22 30 23L19 29.3Q17 30.4 17 28.2Z"/>
+    <g class="pause-mark"><rect x="16" y="15" width="4.4" height="14" rx="2.2"/><rect x="23.6" y="15" width="4.4" height="14" rx="2.2"/></g>
+  </svg>
+</button>
+<canvas width="204" height="72" aria-hidden="true"></canvas>
+<button type="button" class="sound-info" aria-label="Music credits" aria-expanded="false" aria-controls="track-credits">
+  <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11.5V16"/><circle cx="12" cy="8" r="1.15" fill="currentColor" stroke="none"/></svg>
+</button>
+<div id="track-credits" class="song-card" hidden></div><span role="status"></span>`;
 document.body.append(prompt,dock);
 const [toggle,info] = dock.querySelectorAll("button");
 const card = dock.querySelector(".song-card");
@@ -56,14 +65,35 @@ addEventListener("pointermove", follow);
 let ctx, volume, analyser, filter, echo, enabled=false, wantsPlay=false, frame;
 const bars = dock.querySelector("canvas").getContext("2d");
 const bins = new Uint8Array(128);
+const ring = toggle.querySelector(".elapsed");
+audio.addEventListener("timeupdate", () => {
+  if (Number.isFinite(audio.duration) && audio.duration > 0)
+    ring.setAttribute("stroke-dashoffset", 100 * (1 - audio.currentTime / audio.duration));
+});
+const envelope = new Float32Array(17);
+const ink = bars.createLinearGradient(0,0,204,0);
+ink.addColorStop(0,"#7396ba");
+ink.addColorStop(.46,"#224e83");
+ink.addColorStop(1,"#779abd");
 function draw() {
-  bars.clearRect(0,0,80,44);
-  bars.fillStyle = "#416f99";
+  bars.clearRect(0,0,204,72);
+  bars.strokeStyle = ink;
+  bars.lineWidth = 7;
+  bars.lineCap = "round";
   if(analyser) analyser.getByteFrequencyData(bins);
-  for(let i=0;i<9;i++){
-    const h = audio.paused ? 4 : 5+bins[1+i*i]*.14;
-    bars.fillRect(i*9+2,22-h/2,5,h);
+  bars.beginPath();
+  for(let i=0;i<17;i++){
+    const distance = Math.abs(i-8);
+    const bin = 1 + distance*distance + (i<8 ? 2 : 0);
+    const energy = analyser && !reduced ? bins[bin]/255 : .63;
+    const peak = (29 - 2.7*distance) * (.71 + .29*Math.cos(i*2.36));
+    const next = audio.paused ? 0 : peak * (.22 + .78*energy);
+    envelope[i] = reduced || audio.paused ? next : envelope[i] + (next-envelope[i])*.24;
+    const h = Math.max(.1,envelope[i]);
+    bars.moveTo(6+12*i,36-h);
+    bars.lineTo(6+12*i,36+h);
   }
+  bars.stroke();
   if(!audio.paused && !reduced) frame=requestAnimationFrame(draw);
 }
 // Only process the selected recording. A quiet, filtered early reflection
@@ -108,7 +138,7 @@ function level(slow=false) {
   else audio.volume=target;
 }
 function sync(){
-  toggle.textContent=wantsPlay?"Ⅱ":"▶";
+  toggle.classList.toggle("playing",wantsPlay);
   toggle.setAttribute("aria-label",wantsPlay?"Pause music":"Play music");
   cancelAnimationFrame(frame); draw();
 }
