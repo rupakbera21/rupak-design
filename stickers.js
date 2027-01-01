@@ -76,17 +76,10 @@ export function vinyl(button, index, project, reduce) {
   function tick(now) {
     raf = 0;
     if (!active()) return;
-    if (press?.mouse) {
-      const t = Math.min(1, (now - press.time) / 950);
-      if (t >= 1) return finish();
-      if (t > 0.14) button.classList.add("peeling");
-      goal = 0.21 + 0.79 * t * t;
-    }
     depth += (goal - depth) * (1 - Math.exp(-Math.min(80, now - last) / 60));
     last = now;
     if (!reduce) paint();
-    if (press?.mouse || Math.abs(depth - goal) > 0.001)
-      raf = requestAnimationFrame(tick);
+    if (Math.abs(depth - goal) > 0.001) raf = requestAnimationFrame(tick);
   }
   function aim(value) {
     goal = value;
@@ -160,13 +153,13 @@ export function vinyl(button, index, project, reduce) {
     if (!press) aim(0);
   });
   return {
-    start(e) {
+    start() {
       if (!cover || !active()) return;
-      press = { mouse: e.pointerType === "mouse", time: performance.now() };
+      press = { swiping: false };
       aim(0.21);
     },
     move(x, y) {
-      if (!press || press.mouse) return false;
+      if (!press) return false;
       const distance = Math.hypot(x, y);
       if (distance < 8 && !press.swiping) return false;
       if (!press.swiping) angle = (Math.atan2(-y, -x) * 180) / Math.PI - slant;

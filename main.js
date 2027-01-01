@@ -483,7 +483,7 @@ function home(el) {
       (p.images
         ? matchMedia("(hover:none)").matches
           ? "Swipe sticker"
-          : "Hold sticker"
+          : "Drag sticker"
         : "Double-click") +
       " to open</span></span>";
     el.append(b);
@@ -552,6 +552,7 @@ function home(el) {
       b.classList.remove("drag");
     };
     let drag,
+      suppressDouble = false,
       repeat = false;
     b.onpointerdown = (e) => {
       if (e.button !== 0 || !e.isPrimary) return;
@@ -560,24 +561,20 @@ function home(el) {
       select(b);
       align();
       b.setPointerCapture(e.pointerId);
-      peel.start(e);
-      drag = [
-        e.clientX,
-        e.clientY,
-        b.offsetLeft,
-        b.offsetTop,
-        performance.now(),
-      ];
+      suppressDouble = false;
+      const reposition = e.pointerType === "mouse" && (e.shiftKey || !p.images);
+      if (!reposition) peel.start();
+      drag = [e.clientX, e.clientY, b.offsetLeft, b.offsetTop, reposition];
     };
     b.onpointermove = (e) => {
       if (!drag) return;
       let dx = e.clientX - drag[0],
         dy = e.clientY - drag[1];
-      if (peel.move(dx, dy) || e.pointerType !== "mouse") return;
-      if (
-        b.classList.contains("drag") ||
-        (Math.hypot(dx, dy) >= 26 && performance.now() - drag[4] < 200)
-      ) {
+      if (!drag[4]) {
+        peel.move(dx, dy);
+        return;
+      }
+      if (b.classList.contains("drag") || Math.hypot(dx, dy) >= 26) {
         peel.cancel();
         b.classList.add("drag");
         b.style.left =
@@ -591,6 +588,7 @@ function home(el) {
     };
     b.onpointerup = () => {
       if (peel.end()) {
+        suppressDouble = true;
         drag = null;
         return;
       }
@@ -610,7 +608,8 @@ function home(el) {
       if (repeat) location.hash = p.id || "study-" + i;
     };
     b.ondblclick = () => {
-      if (b.isConnected && !el.inert) location.hash = p.id || "study-" + i;
+      if (!suppressDouble && b.isConnected && !el.inert)
+        location.hash = p.id || "study-" + i;
     };
     b.onclick = (e) => {
       if (!e.detail) location.hash = p.id || "study-" + i;
