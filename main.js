@@ -705,6 +705,12 @@ function about(el) {
       )
       .join("") +
     '<h2>My skills</h2><div class="row skills"><span>Prototyping</span><span>Visual design</span></div><div class="row skills"><span>3D interaction</span><span>Front-end</span></div><a class="dark" href="#works">See my work ↗</a></div>';
+  for (const tag of el.querySelectorAll(".skills span")) {
+    tag.insertAdjacentHTML(
+      "beforeend",
+      '<svg aria-hidden="true" focusable="false"><rect width="100%" height="100%" rx="8"/></svg>',
+    );
+  }
   const items = [...el.querySelectorAll(".row")];
   const update = () => {
     if (main.lastChild !== el) return;

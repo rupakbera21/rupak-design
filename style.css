@@ -832,12 +832,48 @@ header.glass > *:not(.dark) {
   opacity: 0.5;
 }
 .row.skills span {
+  position: relative;
+  --thread: #5268ef;
   background: #fff;
   padding: 16px;
   width: auto;
   border-radius: 12px;
   font-size: 0.75em;
   opacity: 1;
+}
+.row.skills span + span {
+  --thread: #ed5395;
+}
+.skills + .skills span {
+  --thread: #009c8c;
+}
+.skills + .skills span + span {
+  --thread: #ed7929;
+}
+.row.skills svg {
+  position: absolute;
+  inset: 4px;
+  width: calc(100% - 8px);
+  height: calc(100% - 8px);
+  overflow: visible;
+  pointer-events: none;
+  fill: none;
+  stroke: var(--thread);
+  stroke-width: 1.6;
+  stroke-dasharray: 4 4;
+  stroke-linecap: round;
+}
+@media (max-width: 760px) {
+  .row.skills svg {
+    inset: 2.5px;
+    width: calc(100% - 5px);
+    height: calc(100% - 5px);
+    stroke-width: 1.1;
+    stroke-dasharray: 2.5 3;
+  }
+  .row.skills rect {
+    rx: 9px;
+  }
 }
 #face.bio {
   pointer-events: auto;
