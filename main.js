@@ -1,3 +1,4 @@
+import { viewer } from "./viewer.js";
 import { sign } from "./signature.js";
 import { slide } from "./ambience.js";
 import { vinyl } from "./stickers.js";
@@ -790,6 +791,7 @@ function detail(el, i) {
       next.name +
       " ↗</a></div>";
     el.querySelector(".turn button").onclick = () => glide(el, 0);
+    viewer(el, p, glide, reduce);
   }
   el.querySelector("button").onclick = goBack;
 }

@@ -353,3 +353,49 @@ a.incoming:hover svg {
     font-size: 16px;
   }
 }
+.chat .receipt {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 5px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .chat button.copy:active {
+    transform: scale(0.84);
+    transition-duration: 0.09s;
+  }
+  .chat .copy.transmitting svg {
+    animation: liftArrow 0.8s ease-in-out infinite;
+  }
+  .receipt {
+    animation: showSent 0.24s 0.35s backwards;
+  }
+  .receipt path {
+    stroke-dasharray: 1;
+    animation: markSent 0.36s 0.4s backwards;
+  }
+  @keyframes liftArrow {
+    50% {
+      translate: 0 -4px;
+      opacity: 0.45;
+    }
+  }
+  @keyframes showSent {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes markSent {
+    from {
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat .outgoing {
+    animation: none;
+  }
+}

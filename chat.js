@@ -129,11 +129,6 @@ export function contact(el) {
   });
   const pause = (ms) =>
     new Promise((resolve) => setTimeout(resolve, reduce ? 0 : ms));
-  const bottom = () =>
-    thread.scrollTo({
-      top: thread.scrollHeight,
-      behavior: reduce ? "instant" : "smooth",
-    });
   (async () => {
     for (const [i, text] of [
       "Hey, I’m Rupak! 👋",
@@ -170,7 +165,9 @@ export function contact(el) {
     showEmojis(false);
     const value = field.value.trim();
     if (!value || sending) return;
+    const origin = field.getBoundingClientRect();
     sending = true;
+    button.classList.add("transmitting");
     button.disabled = true;
     status.textContent = "Sending…";
     const address = email.value.trim();
@@ -195,14 +192,62 @@ export function contact(el) {
       preview.textContent = value;
       const note = document.createElement("div");
       note.className = "receipt";
-      note.textContent = "Sent · " + time();
+      note.innerHTML =
+        '<svg viewBox="0 0 18 16" width="15" height="14" aria-hidden="true"><path d="M2 8l4 4 10-10" pathLength="1" fill="none" stroke="#1265ed" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      note.append("Sent · " + time());
       thread.append(preview, note);
       if (field.value.trim() === value) field.value = "";
       update();
-      bottom();
+      thread.scrollTop = thread.scrollHeight;
+      if (!reduce) {
+        preview.style.animation = "none";
+        const dest = preview.getBoundingClientRect();
+        const dx = origin.left + origin.width / 2 - dest.left - dest.width / 2;
+        const dy = origin.top + origin.height / 2 - dest.top - dest.height / 2;
+        // Animate above the composer rather than clipping the flight inside the thread.
+        const chat = get(".chat");
+        const bounds = chat.getBoundingClientRect();
+        const flight = preview.cloneNode(true);
+        flight.setAttribute("aria-hidden", "true");
+        Object.assign(flight.style, {
+          position: "absolute",
+          pointerEvents: "none",
+          zIndex: "4",
+          transformOrigin: "center",
+          left: dest.left - bounds.left + "px",
+          top: dest.top - bounds.top + "px",
+          width: dest.width + "px",
+          margin: "0",
+          height: dest.height + "px",
+          overflow: "hidden",
+        });
+        chat.append(flight);
+        preview.style.visibility = "hidden";
+        const travel = flight.animate(
+          [
+            {
+              transform: "translate(" + dx + "px," + dy + "px) scale(.78,.55)",
+              opacity: 0.16,
+              borderRadius: "30px",
+            },
+            {
+              transform: "translateY(-4px) scale(1.025)",
+              opacity: 1,
+              offset: 0.74,
+            },
+            { transform: "none", opacity: 1 },
+          ],
+          { duration: 470, easing: "cubic-bezier(.19,.72,.29,1)" },
+        );
+        travel.oncancel = travel.onfinish = () => {
+          flight.remove();
+          preview.style.visibility = "";
+        };
+      }
     } catch {
       status.textContent = "Couldn’t confirm delivery. Check your connection.";
     } finally {
+      button.classList.remove("transmitting");
       sending = false;
       const current = document.querySelector(
         "main section:last-child.contacts .copy",
