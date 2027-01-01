@@ -94,42 +94,40 @@ export function vinyl(button, index, project, reduce) {
     const stack = document.createElement("span");
     stack.className = "prints";
     stack.setAttribute("aria-hidden", "true");
-    for (const j of [Math.min(3, project.images.length - 1), 1]) {
-      const img = document.createElement("img");
+    const picks =
+      project.id === "jetsetgo" && project.images.length >= 17
+        ? [6, 16]
+        : [2, 1];
+    for (const j of picks) {
+      const img = new Image();
       img.alt = "";
-      img.decoding = "async";
-      img.dataset.src = project.images[j].src;
+      img.draggable = false;
+      img.fetchPriority = "low";
+      img.onerror = () => {
+        img.onerror = null;
+        img.src = project.images[0].src;
+      };
+      img.src = (project.images[j] || project.images[0]).src;
       stack.append(img);
     }
-    const load = () =>
-      stack.querySelectorAll("[data-src]").forEach((img) => {
-        img.src = img.dataset.src;
-        delete img.dataset.src;
-      });
-    button.addEventListener("pointerenter", load, { once: true });
-    button.addEventListener("focus", load, { once: true });
     peek.prepend(stack);
   }
-  if (reduce) return;
   const clip = target.querySelector("rect"),
     back = target.querySelector(".foil"),
     foil = target.querySelector("linearGradient");
-  let depth = 0,
+  const cover = peek.querySelector(".art img");
+  let angle = 45,
+    depth = 0,
     goal = 0,
-    angle = 45,
-    direction = 45,
-    raf,
+    raf = 0,
     last = 0,
-    down = false;
-  // Fold across a moving chord. Mirror the cut-off part of the die cut onto the front.
-  function tick(now) {
-    if (!button.isConnected) return;
-    const k = 1 - Math.exp(-Math.min(50, now - last) / 64);
-    last = now;
-    depth += (goal - depth) * k;
-    const diff = ((((direction - angle) % 360) + 540) % 360) - 180;
-    angle += diff * k;
-    const edge = 69 - depth * 38;
+    press,
+    opened = false;
+  const slant = parseFloat(target.style.getPropertyValue("--slant"));
+  const active = () =>
+    button.isConnected && !button.closest("[inert]") && !opened;
+  function paint() {
+    const edge = 60 - 115 * depth;
     clip.setAttribute("width", 230 + edge);
     clip.setAttribute("transform", "rotate(" + angle + " 50 50)");
     back.setAttribute("visibility", depth > 0.01 ? "visible" : "hidden");
@@ -139,56 +137,123 @@ export function vinyl(button, index, project, reduce) {
     );
     foil.setAttribute(
       "gradientTransform",
-      `rotate(${angle * 0.6} 50 50) translate(${depth * 22} 0)`,
+      `rotate(${angle * 0.6} 50 50) translate(${depth * 90} 0)`,
     );
-    if (Math.abs(goal - depth) > 0.002 || Math.abs(diff) > 0.2)
-      raf = requestAnimationFrame(tick);
-    else raf = 0;
+    target.style.opacity = Math.min(1, (1 - depth) * 5);
   }
-  function aim(d) {
-    goal = d;
+  function tick(now) {
+    raf = 0;
+    if (!active()) return;
+    if (press?.mouse) {
+      const t = Math.min(1, (now - press.time) / 950);
+      if (t >= 1) return finish();
+      if (t > 0.14) button.classList.add("peeling");
+      goal = 0.21 + 0.79 * t * t;
+    }
+    depth += (goal - depth) * (1 - Math.exp(-Math.min(80, now - last) / 60));
+    last = now;
+    if (!reduce) paint();
+    if (press?.mouse || Math.abs(depth - goal) > 0.001)
+      raf = requestAnimationFrame(tick);
+  }
+  function aim(value) {
+    goal = value;
     if (!raf) {
       last = performance.now();
       raf = requestAnimationFrame(tick);
     }
   }
-  function lift(e) {
-    const r = button.getBoundingClientRect();
-    const x = (e.clientX - r.left) / r.width - 0.5,
-      y = (e.clientY - r.top) / r.height - 0.5;
-    direction =
-      (x < 0 ? 135 : 45) * (y < 0 ? -1 : 1) -
-      parseFloat(target.style.getPropertyValue("--slant"));
-    if (!raf && depth < 0.01) angle = direction;
-    peek.style.setProperty("--fan", Math.max(-1, Math.min(1, x * 2)));
-    target.style.setProperty(
-      "--bend",
-      Math.max(-14, Math.min(14, e.movementX * 0.8)) + "deg",
-    );
-    aim(down ? 1.23 : 1.08);
+  function finish() {
+    if (!active() || !press) return;
+    opened = true;
+    press = null;
+    cancelAnimationFrame(raf);
+    if (!reduce) {
+      depth = 1;
+      paint();
+      const r = button.getBoundingClientRect();
+      const glass = document.createElement("div"),
+        card = document.createElement("div");
+      glass.className = "peel-glass";
+      glass.append(card);
+      card.append(cover.cloneNode());
+      document.body.append(glass);
+      const box = card.getBoundingClientRect();
+      const dx = r.x + r.width / 2 - innerWidth / 2,
+        dy = r.y + r.height / 2 - innerHeight / 2;
+      card.animate(
+        [
+          {
+            transform: `translate(${dx}px,${dy}px) rotate(${slant}deg) scale(${r.width / box.width})`,
+          },
+          {
+            transform:
+              "perspective(950px) rotateX(8deg) rotateZ(-3deg) scale(.91)",
+            offset: 0.56,
+          },
+          { transform: "scale(1.15)" },
+        ],
+        { duration: 860, easing: "cubic-bezier(.23,.75,.2,1)" },
+      );
+      glass
+        .animate(
+          [
+            { opacity: 0 },
+            { opacity: 1, offset: 0.12 },
+            { opacity: 1, offset: 0.66 },
+            { opacity: 0 },
+          ],
+          860,
+        )
+        .finished.finally(() => glass.remove());
+    }
+    location.hash = project.id;
   }
-  button.addEventListener("pointerenter", lift);
-  button.addEventListener("pointermove", lift);
-  button.addEventListener("pointerdown", (e) => {
-    down = true;
-    lift(e);
+  function cancel() {
+    press = null;
+    button.classList.remove("peeling");
+    aim(0);
+  }
+  button.addEventListener("pointerenter", (e) => {
+    if (press || e.pointerType !== "mouse") return;
+    const r = button.getBoundingClientRect();
+    if (depth < 0.04)
+      angle =
+        (e.clientX < r.x + r.width / 2 ? 135 : 45) *
+          (e.clientY < r.y + r.height / 2 ? -1 : 1) -
+        slant;
+    aim(0.21);
   });
   button.addEventListener("pointerleave", () => {
-    if (!down) aim(0);
+    if (!press) aim(0);
   });
-  function release() {
-    down = false;
-    aim(0);
-    if (button.classList.contains("drag"))
-      target.animate(
-        [
-          { scale: "1.15 1.05" },
-          { scale: "1.07 .89", offset: 0.46 },
-          { scale: "1" },
-        ],
-        { duration: 360, easing: "ease-out" },
+  return {
+    start(e) {
+      if (!cover || !active()) return;
+      press = { mouse: e.pointerType === "mouse", time: performance.now() };
+      aim(0.21);
+    },
+    move(x, y) {
+      if (!press || press.mouse) return false;
+      const distance = Math.hypot(x, y);
+      if (distance < 8 && !press.swiping) return false;
+      if (!press.swiping) angle = (Math.atan2(-y, -x) * 180) / Math.PI - slant;
+      press.swiping = true;
+      button.classList.add("peeling");
+      const progress = Math.min(
+        1,
+        distance / Math.max(58, button.offsetWidth * 0.95),
       );
-  }
-  button.addEventListener("pointerup", release, true);
-  button.addEventListener("pointercancel", release);
+      aim(0.18 + 0.82 * progress);
+      if (progress >= 1) finish();
+      return true;
+    },
+    cancel,
+    end() {
+      const used =
+        opened || press?.swiping || button.classList.contains("peeling");
+      cancel();
+      return used;
+    },
+  };
 }

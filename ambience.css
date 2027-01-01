@@ -105,7 +105,7 @@ nav .logo {
 }
 .signature {
   display: block;
-  width: min(220px, 23vh, 44vw);
+  width: min(345px, 36vh, 72vw);
   margin: clamp(6px, 1.6vh, 16px) auto 0;
   transform: rotate(-5deg);
   pointer-events: none;

@@ -480,10 +480,14 @@ function home(el) {
       '</em></span><span class="summary">' +
       (p.summary || "Coming soon") +
       '</span><span class="hint">' +
-      (matchMedia("(hover:none)").matches ? "Tap again" : "Double-click") +
+      (p.images
+        ? matchMedia("(hover:none)").matches
+          ? "Swipe sticker"
+          : "Hold sticker"
+        : "Double-click") +
       " to open</span></span>";
     el.append(b);
-    vinyl(b, i, p, reduce);
+    const peel = vinyl(b, i, p, reduce);
     const preview = b.querySelector(".peek");
     const align = () => {
       const mid = b.offsetLeft,
@@ -530,6 +534,7 @@ function home(el) {
       b.classList.remove("muted");
     };
     b.onkeydown = (e) => {
+      if (e.key === "Escape") b.onpointercancel();
       if (e.key === " ") {
         e.preventDefault();
         const was = b.classList.contains("selected");
@@ -542,6 +547,7 @@ function home(el) {
       b.classList.remove("muted");
     };
     b.onpointercancel = () => {
+      peel.cancel();
       drag = null;
       b.classList.remove("drag");
     };
@@ -554,13 +560,25 @@ function home(el) {
       select(b);
       align();
       b.setPointerCapture(e.pointerId);
-      drag = [e.clientX, e.clientY, b.offsetLeft, b.offsetTop];
+      peel.start(e);
+      drag = [
+        e.clientX,
+        e.clientY,
+        b.offsetLeft,
+        b.offsetTop,
+        performance.now(),
+      ];
     };
     b.onpointermove = (e) => {
       if (!drag) return;
       let dx = e.clientX - drag[0],
         dy = e.clientY - drag[1];
-      if (Math.hypot(dx, dy) >= 4) {
+      if (peel.move(dx, dy) || e.pointerType !== "mouse") return;
+      if (
+        b.classList.contains("drag") ||
+        (Math.hypot(dx, dy) >= 26 && performance.now() - drag[4] < 200)
+      ) {
+        peel.cancel();
         b.classList.add("drag");
         b.style.left =
           Math.max(40, Math.min(el.clientWidth - 40, drag[2] + dx)) + "px";
@@ -572,6 +590,10 @@ function home(el) {
       }
     };
     b.onpointerup = () => {
+      if (peel.end()) {
+        drag = null;
+        return;
+      }
       drag = null;
       if (b.classList.contains("drag")) {
         positions.set(i, [

@@ -103,3 +103,69 @@
     transition: none !important;
   }
 }
+.file:hover .icon.vinyl {
+  transform: none;
+}
+.file.peeling .peek {
+  opacity: 0 !important;
+  transition: opacity 0.14s !important;
+}
+.file.peeling .vinyl {
+  cursor: grabbing;
+}
+.file {
+  -webkit-touch-callout: none;
+}
+.prints img:first-child {
+  background: #adcfff;
+}
+.prints img:last-child {
+  background: #bdaeff;
+}
+.peel-glass {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  background: #d7e6fd99;
+  backdrop-filter: blur(17px);
+}
+.peel-glass > div {
+  width: min(70vw, 85vh);
+  aspect-ratio: 4/3;
+  position: relative;
+  overflow: hidden;
+  border: 5px solid white;
+  border-radius: 5%;
+  box-shadow: 0 28px 90px #16265a55;
+  background: white;
+}
+.peel-glass img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.peel-glass > div:after {
+  content: "";
+  position: absolute;
+  inset: -50%;
+  background: linear-gradient(
+    110deg,
+    transparent 38%,
+    #76ffff44,
+    #fff9,
+    #ffbcff44,
+    transparent 63%
+  );
+  animation: foil-pass 0.76s both;
+}
+@keyframes foil-pass {
+  from {
+    translate: -65%;
+  }
+  to {
+    translate: 65%;
+  }
+}
