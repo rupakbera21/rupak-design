@@ -160,3 +160,9 @@
  .journal .story h1{font-size:12vw}
  .about p{font-size:min(5.5vw,3.2vh)}
 }
+
+/* A single cover keeps click-to-zoom without a floating one-page index. */
+#sky:has(main > .journal:last-child .pages > img:only-child) .index-rail {display:none}
+@media(min-width:761px){
+ .detail.journal:has(.pages > img:only-child){padding-right:3vw}
+}
