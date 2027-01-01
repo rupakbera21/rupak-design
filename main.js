@@ -1,5 +1,4 @@
 import { viewer } from "./viewer.js";
-import { sign } from "./signature.js";
 import { slide } from "./ambience.js";
 import { vinyl } from "./stickers.js";
 import { sectionScroll } from "./section-scroll.js";
@@ -706,7 +705,6 @@ function about(el) {
       )
       .join("") +
     '<h2>My skills</h2><div class="row skills"><span>Prototyping</span><span>Visual design</span></div><div class="row skills"><span>3D interaction</span><span>Front-end</span></div><a class="dark" href="#works">See my work ↗</a></div>';
-  sign(el.querySelector("article"), reduce);
   const items = [...el.querySelectorAll(".row")];
   const update = () => {
     if (main.lastChild !== el) return;

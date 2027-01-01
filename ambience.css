@@ -103,26 +103,19 @@ nav .logo {
   color: #3b558c99;
   text-shadow: 1px 1px #fff;
 }
-.signature {
-  display: block;
-  width: min(345px, 36vh, 72vw);
-  margin: clamp(6px, 1.6vh, 16px) auto 0;
-  transform: rotate(-5deg);
-  pointer-events: none;
-}
-.about article:has(.signature) {
+.about article {
   height: auto;
   min-height: 100%;
   padding-bottom: calc(8vh + 50px);
 }
-.about article:has(.signature) p {
+.about article p {
   padding-top: 51vh;
   font-size: clamp(17px, min(2.6vw, 3.7vh), 42px);
   line-height: 1.075;
   text-wrap: balance;
 }
 @media (max-width: 760px) {
-  .about article:has(.signature) p {
+  .about article p {
     font-size: clamp(16px, min(5.3vw, 3.1vh), 27px);
     padding-top: 49vh;
   }
