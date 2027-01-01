@@ -155,11 +155,11 @@
     110deg,
     transparent 38%,
     #76ffff44,
-    #fff9,
+    #fff6,
     #ffbcff44,
     transparent 63%
   );
-  animation: foil-pass 0.76s both;
+  animation: foil-pass 1.24s ease-in-out both;
 }
 @keyframes foil-pass {
   from {

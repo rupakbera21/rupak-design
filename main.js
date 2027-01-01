@@ -883,8 +883,9 @@ function route() {
       sign = vertical || rank[i] > rank[current] ? 1 : -1;
     const off = (n) =>
       "translate" + (vertical ? "Y" : "X") + "(" + n * sign * 100 + "%)";
+    const peeling = vertical && document.querySelector(".peel-glass");
     const opts = {
-      duration: reduce ? 0 : vertical ? 600 : 520,
+      duration: reduce ? 0 : peeling ? 940 : vertical ? 600 : 520,
       easing: "cubic-bezier(.65,0,.25,1)",
       fill: "both",
     };

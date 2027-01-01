@@ -106,29 +106,32 @@ export function vinyl(button, index, project, reduce) {
       const box = card.getBoundingClientRect();
       const dx = r.x + r.width / 2 - innerWidth / 2,
         dy = r.y + r.height / 2 - innerHeight / 2;
+      const duration = 1450;
       card.animate(
         [
           {
             transform: `translate(${dx}px,${dy}px) rotate(${slant}deg) scale(${r.width / box.width})`,
+            easing: "cubic-bezier(.32,.08,.25,1)",
           },
           {
             transform:
-              "perspective(950px) rotateX(8deg) rotateZ(-3deg) scale(.91)",
-            offset: 0.56,
+              "perspective(950px) rotateX(4deg) rotateZ(-1.5deg) scale(.97)",
+            offset: 0.62,
+            easing: "ease-in-out",
           },
-          { transform: "scale(1.15)" },
+          { transform: "scale(1.04)" },
         ],
-        { duration: 860, easing: "cubic-bezier(.23,.75,.2,1)" },
+        { duration },
       );
       glass
         .animate(
           [
-            { opacity: 0 },
-            { opacity: 1, offset: 0.12 },
-            { opacity: 1, offset: 0.66 },
+            { opacity: 0, easing: "ease-out" },
+            { opacity: 1, offset: 0.16 },
+            { opacity: 1, offset: 0.63, easing: "ease-in-out" },
             { opacity: 0 },
           ],
-          860,
+          duration,
         )
         .finished.finally(() => glass.remove());
     }
