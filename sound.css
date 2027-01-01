@@ -9,7 +9,7 @@
 .sound-dock:not([hidden]) {display:flex;align-items:center;gap:6px;padding:2px 4px;left:50%;bottom:calc(var(--gap) + 10px);transform:translateX(-50%)}
 .sound-dock button {width:36px;height:36px;border-radius:50%;font-size:16px}
 .sound-dock button:hover {background:#dceeff}
-.sound-dock input {width:70px;margin:0;height:32px;accent-color:#4679a6;cursor:pointer}
+
 .sound-dock canvas {width:40px;height:22px}
 .sound-dock [role=status]:not(:empty),.song-card {position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);width:min(315px,85vw);border-radius:16px;padding:15px;background:#f7fbff;text-align:center}
 .sound-dock:has(.song-card:not([hidden])) [role=status]{display:none}
@@ -19,5 +19,5 @@
 .song-card a,.song-notes a {text-decoration:underline;text-underline-offset:2px}
 #sky main .contacts {grid-template-rows:auto auto;align-content:safe center;padding-bottom:66px}
 #sky .contacts .chat {height:clamp(365px,calc(100dvh - 275px),562px)}
-@media(max-width:760px){#sky main .endlinks{padding-bottom:80px}.sound-dock input{width:58px}.song-notes{font-size:12px}}
+@media(max-width:760px){#sky main .endlinks{padding-bottom:80px}.song-notes{font-size:12px}}
 @media(prefers-reduced-motion:no-preference){.sound-dock:not([hidden]){animation:player-in .56s ease-out both}@keyframes player-in{from{opacity:0;translate:0 8px}to{opacity:1;translate:0 0}}}

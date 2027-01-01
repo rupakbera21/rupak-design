@@ -17,12 +17,11 @@ dock.setAttribute("role","group");
 dock.setAttribute("aria-label","Music player");
 dock.innerHTML = `<button class="sound-toggle" aria-label="Play music">▶</button>
 <canvas width="80" height="44" aria-hidden="true"></canvas>
-<input type="range" aria-label="Music volume" min="0" max="100" value="18">
 <button class="sound-info" aria-label="Music credits" aria-expanded="false">ⓘ</button>
 <div class="song-card" hidden></div><span role="status"></span>`;
 document.body.append(prompt,dock);
 const [toggle,info] = dock.querySelectorAll("button");
-const range = dock.querySelector("input"), card = dock.querySelector(".song-card");
+const card = dock.querySelector(".song-card");
 const status = dock.querySelector("[role=status]");
 function credits(box) {
   const name = document.createElement("strong"), by = document.createElement("span"), link = document.createElement("a");
@@ -69,7 +68,12 @@ function draw() {
 }
 // Only process the selected recording. A quiet, filtered early reflection
 // changes with each room and the live energy of the current track.
+let target = .18;
 function tone(el) {
+  if (!el) return;
+  target = el.matches(".contacts") ? .085 : el.matches(".about,.detail") ? .12 :
+    el.matches(".works") ? .155 : .18;
+  if (wantsPlay && !audio.paused) level();
   if(!ctx || !filter || !el) return;
   const t=ctx.currentTime;
   filter.frequency.setTargetAtTime(el.matches(".about")?1800:el.matches(".contacts")?1050:el.matches(".works,.detail")?4700:3100,t,.32);
@@ -84,13 +88,23 @@ function connect(){
   const delay=ctx.createDelay(); delay.delayTime.value=.093;
   echo=ctx.createGain(); echo.gain.value=.025;
   const input=ctx.createMediaElementSource(audio);
-  input.connect(analyser).connect(volume).connect(ctx.destination);
-  input.connect(filter).connect(delay).connect(echo).connect(volume);
+  // Gently reduce louder passages before applying the section's gain.
+  const compressor = ctx.createDynamicsCompressor();
+  compressor.threshold.value = -18;
+  compressor.knee.value = 12;
+  compressor.ratio.value = 2;
+  compressor.attack.value = .035;
+  compressor.release.value = .55;
+  input.connect(analyser).connect(compressor).connect(volume).connect(ctx.destination);
+  input.connect(filter).connect(delay).connect(echo).connect(compressor);
   tone(document.querySelector("main > section:last-child"));
 }
 function level(slow=false) {
-  const target=Number(range.value)/100;
-  if(volume) volume.gain.setTargetAtTime(target,ctx.currentTime,slow ? .52:.03);
+  if(volume) {
+    const now=ctx.currentTime;
+    volume.gain.cancelScheduledValues(now);
+    volume.gain.setTargetAtTime(target,now,slow ? .52 : .36);
+  }
   else audio.volume=target;
 }
 function sync(){
@@ -105,7 +119,10 @@ async function play(){
   wantsPlay=true;
   try {
     try { connect() } catch { ctx=volume=filter=analyser=null; }
-    if(volume) volume.gain.value=0;
+    if(volume) {
+      volume.gain.cancelScheduledValues(ctx.currentTime);
+      volume.gain.setValueAtTime(0,ctx.currentTime);
+    }
     else audio.volume=.01;
     sync();
     await Promise.all([ctx?.resume(),audio.play()]);
@@ -134,7 +151,6 @@ toggle.onclick=()=>{
   if(!wantsPlay)return play();
   attempt++;wantsPlay=false;audio.pause();sync();
 };
-range.oninput=()=>level();
 function show(open){card.hidden=!open;info.setAttribute("aria-expanded",String(open))}
 info.onclick=()=>show(card.hidden);
 addEventListener("pointerdown",e=>{if(!dock.contains(e.target))show(false)});
