@@ -729,22 +729,6 @@ function about(el) {
     }
   };
   el.onscroll = update;
-  el.addEventListener("scrollend", () => {
-    if (reduce || el.smooth?.isScrolling || el !== main.lastChild) return;
-    const half = el.clientHeight / 2;
-    const stops = [
-      0,
-      el.clientHeight * 0.56,
-      items[2].offsetTop + items[2].offsetHeight / 2 - half,
-      (items[4].offsetTop + items[5].offsetTop) / 2 - half,
-      el.scrollHeight - el.clientHeight,
-    ];
-    const y = stops.sort(
-      (a, b) => Math.abs(el.scrollTop - a) - Math.abs(el.scrollTop - b),
-    )[0];
-    const distance = Math.abs(y - el.scrollTop);
-    if (distance > 2 && distance < half * 0.27) glide(el, y, 350);
-  });
   el.querySelector("button").onclick = () =>
     glide(el, el.clientHeight * 0.56, 900);
   const obs = new ResizeObserver(update);

@@ -2,7 +2,9 @@
 export function sectionScroll(main, nav, names, reduced) {
   let pending = "",
     blockedUntil = 0,
-    lastWheel = -Infinity;
+    lastWheel = -Infinity,
+    lastDelta = 0,
+    queued;
   let travel = 0,
     consumed = false,
     touch = null;
@@ -17,65 +19,91 @@ export function sectionScroll(main, nav, names, reduced) {
       return null;
     return el;
   };
-  const edge = (el, direction) => {
-    if (direction < 0) return !el.matches(".home") && el.scrollTop <= 2;
+  const edge = (el, direction, top = el.scrollTop) => {
+    if (direction < 0) return !el.matches(".home") && top <= 4;
     if (!direction || el.matches(".contacts")) return false;
     // Desktop previews can extend past the viewport, even when hidden.
     if (el.matches(".home") && !el.querySelector(".endlinks")) return true;
-    return el.scrollHeight - el.clientHeight - el.scrollTop <= 2;
+    return el.scrollHeight - el.clientHeight - top <= 4;
   };
+  // Keep the latest deliberate input during a slide instead of discarding it.
   function advance(el, direction) {
+    clearTimeout(queued);
+    const delay = blockedUntil - performance.now();
+    if (delay > 0) {
+      queued = setTimeout(() => {
+        if (active() === el && edge(el, direction, position(el)))
+          advance(el, direction);
+      }, Math.ceil(delay));
+      return;
+    }
     const i = names.findIndex((name) =>
       el.classList.contains(name.toLowerCase()),
     );
     pending = names[i + direction].toLowerCase();
     location.hash = pending;
   }
+  // Lenis eases toward the requested position. A second gesture can arrive
+  // before the last few pixels have actually been painted.
+  function position(el) {
+    return el.smooth?.isScrolling === "smooth"
+      ? el.smooth.targetScroll
+      : el.scrollTop;
+  }
   window.addEventListener(
     "wheel",
     (e) => {
-      const now = performance.now();
-      if (now - lastWheel > 170) {
-        travel = 0;
-        consumed = false;
-      }
-      lastWheel = now;
       if (
+        e.defaultPrevented ||
         e.ctrlKey ||
         e.metaKey ||
         e.shiftKey ||
+        !e.deltaY ||
         Math.abs(e.deltaX) > Math.abs(e.deltaY)
       )
         return;
       const el = active();
-      if (!el || e.target.closest("textarea,input")) return;
+      if (!el || e.target.closest("textarea,input,select,[contenteditable]"))
+        return;
       const thread = e.target.closest(".thread");
       if (thread && (e.deltaY > 0 || thread.scrollTop > 2)) return;
-      if (now < blockedUntil || consumed) {
-        consumed = true;
-        e.preventDefault();
-        e.stopPropagation();
-        return;
-      }
       const dy =
         e.deltaY *
         (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? el.clientHeight : 1);
-      const direction = Math.sign(dy);
-      if (!edge(el, direction)) {
+      const now = performance.now(),
+        gap = now - lastWheel,
+        direction = Math.sign(dy);
+      // A reversal or a renewed push is distinct from decaying trackpad inertia.
+      const fresh =
+        gap > 105 ||
+        (dy === lastDelta && Math.abs(dy) >= 32 && gap >= 42) ||
+        direction !== Math.sign(lastDelta) ||
+        (Math.abs(dy) >= 9 &&
+          Math.abs(dy) > Math.abs(lastDelta) * 1.7 &&
+          gap > 12);
+      const decaying = !fresh && Math.abs(dy) < Math.abs(lastDelta);
+      lastDelta = dy;
+      lastWheel = now;
+      if (fresh) {
+        consumed = false;
         travel = 0;
-        // The portrait and header are siblings of the scroll container.
-        if (!el.contains(e.target)) {
-          e.preventDefault();
-          if (el.smooth) el.smooth.scrollTo(el.smooth.targetScroll + dy);
-          else el.scrollTop += dy;
-        }
+      }
+      e.preventDefault();
+      e.stopPropagation();
+      if (consumed) return;
+      const top = position(el);
+      if (!edge(el, direction, top)) {
+        clearTimeout(queued);
+        travel = 0;
+        // Identical response over content, portrait and header.
+        if (el.smooth) el.smooth.scrollTo(top + dy, { programmatic: false });
+        else el.scrollTop = top + dy;
         return;
       }
-      travel = Math.sign(travel) === direction ? travel + dy : dy;
-      if (Math.abs(travel) >= 36) {
+      if (decaying && !edge(el, direction)) return;
+      travel += dy;
+      if (Math.abs(travel) >= 6) {
         consumed = true;
-        e.preventDefault();
-        e.stopPropagation();
         advance(el, direction);
       }
     },
@@ -90,7 +118,6 @@ export function sectionScroll(main, nav, names, reduced) {
       if (
         !el ||
         e.touches.length !== 1 ||
-        performance.now() < blockedUntil ||
         e.target.closest(".file,textarea,input,nav")
       )
         return;
@@ -130,7 +157,7 @@ export function sectionScroll(main, nav, names, reduced) {
       if (
         (dy > 0 ? start.forward : start.backward) &&
         edge(start.el, Math.sign(dy)) &&
-        Math.abs(dy) >= 48 &&
+        Math.abs(dy) >= 32 &&
         Math.abs(dy) > Math.abs(start.x - e.changedTouches[0].clientX) * 1.25
       )
         advance(start.el, Math.sign(dy));
@@ -151,7 +178,7 @@ export function sectionScroll(main, nav, names, reduced) {
     )
       return;
     const el = active();
-    if (!el || performance.now() < blockedUntil) return;
+    if (!el) return;
     e.preventDefault();
     const direction = e.key.endsWith("Up") || e.shiftKey ? -1 : 1;
     if (edge(el, direction)) advance(el, direction);
@@ -163,10 +190,11 @@ export function sectionScroll(main, nav, names, reduced) {
   });
   return (key) => {
     const fromScroll = pending !== "" && pending === key;
+    clearTimeout(queued);
     pending = "";
     touch = null;
     travel = 0;
-    blockedUntil = performance.now() + (reduced ? 100 : 520);
+    blockedUntil = performance.now() + (reduced ? 0 : 520);
     return fromScroll;
   };
 }
