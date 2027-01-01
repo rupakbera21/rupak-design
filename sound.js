@@ -101,7 +101,7 @@ function draw() {
     const energy=band(hz*.72,hz*1.35);
     const center=1-Math.abs(5-i)/6;
     const next=audio.paused?0:reduced||!analyser?center*5:
-      Math.min(9.6,Math.pow(energy,1.65)*(5+center*2)+attack*center*4);
+      Math.min(9.6,Math.pow(energy,1.32)*(7+center*4)+attack*center*6);
     const value=audio.paused||reduced?next:Math.max(next,envelope[i]*Math.exp(-dt/95));
     envelope[i]=value;
     const half=Math.max(.05,value);
