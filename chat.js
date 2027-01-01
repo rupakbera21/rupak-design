@@ -29,7 +29,7 @@ export function contact(el) {
  <div class="chat" aria-label="Contact Rupak">
   <div class="identity">
     <div class="portrait-slot"></div>
-    <div><h1>Rupak Bera</h1><span>UI/UX Designer · Kolkata</span></div>
+    <div><h1>Rupak Bera</h1><span>Designer &amp; Developer · Kolkata</span></div>
     <a class="profile" target="_blank" rel="noopener noreferrer" href="https://github.com/rupakbera21" aria-label="Open Rupak’s GitHub profile" title="GitHub profile">${arrow}</a>
   </div>
   <div class="thread" role="log" aria-label="Conversation" data-lenis-prevent>

@@ -1,3 +1,4 @@
+import { custom } from "./personal-stickers.js";
 import "./stickers.css";
 const { ink, decals } = window.rubStickers;
 let serial = 0;
@@ -5,7 +6,7 @@ export function vinyl(button, index, project, reduce) {
   const target = button.querySelector(".icon"),
     id = "vinyl" + ++serial;
   const [shape, color, graphic] =
-    decals[project.sticker ?? index % decals.length];
+    custom[project.id] ?? decals[project.sticker ?? index % decals.length];
   target.classList.add("vinyl");
   target.style.setProperty(
     "--slant",

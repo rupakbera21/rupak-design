@@ -1,3 +1,4 @@
+import { education, degree } from "./education.js";
 import { readIntro, readRow } from "./attention.js";
 import { soundtrack } from "./sound.js";
 import { viewer } from "./viewer.js";
@@ -257,6 +258,8 @@ projects.splice(
 );
 for (const p of published.slice(reservedProjects))
   projects.push({ ...p, style: "--bg:#edf4ff;--ink:#161631" });
+projects.push(...education);
+const development = p => p.id === "apna" || p.id === "noticesaathi";
 const art = (p) =>
   '<div class="art" style="' +
   p.style +
@@ -429,7 +432,16 @@ function home(el) {
           ],
         ]
   )[layout].slice();
-  scatter(el, coords, narrow);
+  if (projects.length === 8) {
+    // Two degrees flank the original six projects. Preserve a clear face and caption.
+    if (narrow) {
+      coords.splice(0, 6, [16,19],[50,22],[84,19],[16,85],[50,87],[84,85],[13,48],[87,48]);
+    } else {
+      const slots = [[12,24],[32,18],[68,19],[88,29],[15,76],[83,77],[9,49],[91,53]];
+      const orders = [[0,1,2,3,4,5],[4,0,5,2,1,3],[1,3,0,5,4,2],[5,2,4,1,3,0]];
+      coords.splice(0,6,...orders[layout].map(j=>slots[j]),slots[6],slots[7]);
+    }
+  } else scatter(el, coords, narrow);
   if (narrow) {
     el.insertAdjacentHTML(
       "beforeend",
@@ -452,7 +464,7 @@ function home(el) {
     const b = document.createElement("button"),
       [x, y] = positions.get(i) || coords[i];
     if (p.id) b.dataset.project = p.id;
-    if (p.id === "last-bench-wars") b.dataset.wideLabel = "";
+    if (p.id === "last-bench-wars" || p.id === "noticesaathi") b.dataset.wideLabel = "";
     b.className = "file" + (y < 35 ? " low" : "");
     b.style.cssText =
       p.style +
@@ -478,7 +490,7 @@ function home(el) {
       '<span class="caption">' +
       p.name +
       "<em>" +
-      (p.id === "last-bench-wars" ? "Game UI" : "UI/UX") +
+      (p.type === "Education" ? "Education" : development(p) ? "Development" : p.id === "last-bench-wars" ? "Game UI" : "UI/UX") +
       '</em></span><span class="summary">' +
       (p.summary || "Coming soon") +
       '</span><span class="hint">' +
@@ -626,12 +638,12 @@ function welcome(el, instant) {
     innerWidth <= 760
       ? [
           "Hello, my name is Rupak.",
-          "I am a UI/UX Designer",
+          "I’m a designer and developer",
           "based in Kolkata, IN.",
         ]
       : [
-          "Hello, my name is Rupak. I am a",
-          "UI/UX Designer based in Kolkata, IN.",
+          "Hello, my name is Rupak.",
+          "I’m a designer and developer in Kolkata.",
         ];
   const text = lines.join("\n");
   const skip = instant || reduce;
@@ -696,12 +708,12 @@ function about(el) {
   const rows = [
     ["UI/UX", "Design"],
     ["Interaction", "Design"],
-    ["Computer", "Science"],
+    ["Computer", "Vision"],
     ["Creative", "Coding"],
     ["Web", "Development"],
   ];
   el.innerHTML =
-    '<article><p>Hello, my name is Rupak. I’m a UI/UX designer and computer science student in Kolkata. I design interfaces and build interactive experiences for the web.</p><button class="dark">Scroll ↓</button></article><div class="journey"><h2>What I do</h2>' +
+    '<article><p>I’m Rupak, a designer and developer in Kolkata. I work on interfaces, games and computer vision, from a family radio to small-drone detection.</p><button class="dark">Scroll ↓</button></article><div class="journey"><h2>What I do</h2>' +
     rows
       .map(
         ([a, b]) =>
@@ -758,7 +770,7 @@ function about(el) {
 function works(el) {
   el.className = "works";
   el.innerHTML =
-    '<p>Selected work. <span>UI/UX and interaction design.</span></p><div class="grid">' +
+    '<p>Selected work. <span>Design, development and games.</span></p><div class="grid">' +
     published
       .map(
         (p) =>
@@ -782,7 +794,9 @@ function detail(el, i) {
         (published.findIndex((q) => q.id === p.id) + 1) % published.length
       ];
   el.className = "detail journal";
-  if (!p.images) {
+  if (p.type === "Education") {
+    degree(el, p);
+  } else if (!p.images) {
     el.innerHTML =
       '<button class="dark">← Back</button><h1>' +
       p.name +
@@ -799,7 +813,7 @@ function detail(el, i) {
       (p.link
         ? '<a target="_blank" rel="noopener noreferrer" href="' +
           escapeHtml(p.link) +
-          '">View on Behance ↗</a>'
+          '">' + (development(p) ? "Open " + p.name : "View on Behance") + ' ↗</a>'
         : "") +
       '</div></div><div class="pages">' +
       p.images
@@ -815,7 +829,10 @@ function detail(el, i) {
     el.querySelector(".turn button").onclick = () => glide(el, 0);
     viewer(el, p, glide, reduce);
   }
-  el.querySelector("button").onclick = goBack;
+  el.querySelector("button").onclick = () => {
+    if (p.type === "Education") location.hash = "home";
+    else goBack();
+  };
 }
 function goBack() {
   if (history.state?.from) history.back();

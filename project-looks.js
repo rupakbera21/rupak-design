@@ -165,7 +165,36 @@ function token(g) {
     oval(star, 0xfff4d2, 0, 0, 0, 9, 2.6, 2);
   }
 }
+function headphones(g) {
+ const points=[[-119,-33,0],[-111,32,-8],[-74,103,-12],[-12,134,-11],[55,123,-8],[103,75,-5],[119,-32,0]];
+ wire(g,0x651c32,9,...points);
+ wire(g,0xff7b36,6,...points.map(([x,y,z])=>[x*1.035,y+4,z+6]));
+ for(const side of [-1,1]) {
+   const ear=group(g,side*119,-48,8);
+   ear.rotation.z=side*.12;
+   oval(ear,0x522033,0,0,0,22,40,16);
+   oval(ear,0xff9a45,side*8,0,6,20,36,15);
+   oval(ear,0xde412c,side*12,0,12,16,30,14);
+   oval(ear,0xffdd9a,side*13,0,22,10,18,6);
+   for(let i=-1;i<=1;i++) oval(ear,0xa33030,side*13+i*4,0,28,1.1,i?5:9,1);
+ }
+}
+function audit(g){
+ const paper=group(g,-9,5);
+ paper.rotation.z=.16;
+ solid(paper,new T.BoxGeometry(51,65,3),0xfff5ec);
+ solid(paper,new T.BoxGeometry(51,10,3.2),0x9d70e3,0,28,0);
+ for(let i=0;i<4;i++)solid(paper,new T.BoxGeometry(i===3?20:35,2.2,1),0x54245c,i===3?-8:0,14-i*9,2);
+ const lens=group(g,9,-8,6);
+ wire(lens,0x642758,5,[14,-14,0],[35,-35,0]);
+ solid(lens,new T.TorusGeometry(22,3.4,12,48),0xdca5fc);
+ oval(lens,0xb9eb58,0,0,0,20,20,4);
+ wire(lens,0x362038,2.4,[-11,0,5],[-4,-7,5],[11,8,5]);
+ oval(lens,0xfffdea,-8,12,4,4,1.6,1).rotation.z=.47;
+}
 const looks = new Map([
+  ["apna",{build:headphones,x:180,y:158,smile:.68,jaw:.08,brow:.13}],
+  ["noticesaathi",{build:audit,x:263,y:75,smile:.21,jaw:0,brow:.26,smirk:.10}],
   [
     "aasaanbima",
     { build: sprout, x: 108, y: 66, smile: 0.61, jaw: 0.02, brow: 0.12 },
@@ -268,6 +297,33 @@ export function projectLooks(scene) {
     let angle = 0,
       turn = 0,
       scale = 1 - rest ** 3 + rest * rest * weight * 1.35;
+    if (build === headphones) {
+      scale=1-.09*rest;
+      y+=12*rest;
+      // Settle around the ears without scaling through the eyes.
+      if(!mesh.userData.frames){
+        mesh.userData.frames=mesh.children.map(child=>child.position.clone());
+      }
+      if(mesh.userData.lastWeight !== weight){
+      mesh.userData.lastWeight=weight;
+      mesh.children.forEach((child,i)=>{
+        const pos=mesh.userData.frames[i];
+        child.position.x=pos.x*(1+.26*rest);
+        if(!child.isGroup) child.scale.x=1+.26*rest;
+      });
+      for(const node of mesh.children)node.traverse(child=>{
+        if(child.material){
+          child.material.transparent=true;
+          child.material.opacity=weight;
+        }
+      });
+      }
+    }
+    if (build === audit) {
+      angle=-.18+.33*rest;
+      x+=18*rest;
+      y+=24*rest;
+    }
     if (build === sprout)
       angle = -0.45 * rest + 0.13 * Math.sin(weight * 2 * Math.PI) * rest;
     if (build === flight) {
