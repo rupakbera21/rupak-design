@@ -397,3 +397,55 @@ a.incoming:hover svg {
     animation: none;
   }
 }
+
+/* Reserve room for the copyright, then size the chat to the remaining space. */
+#sky main section.contacts {grid-template-rows:minmax(0,1fr) auto; grid-template-columns:minmax(0,1fr)}
+#sky main .contacts .chat {height:100%;min-height:0;max-height:562px;min-width:0}
+.chat textarea {overflow-y:auto;overflow-x:hidden;overflow-wrap:anywhere;overscroll-behavior:contain}
+.chat .thread {overflow-x:hidden}
+.chat .draft-note {line-height:15px}
+.chat .starters[hidden] {display:none}
+@media(max-height:770px) {
+  .chat .stamp {margin:10px 0}
+  .chat .identity {padding-block:9px}
+  .chat .incoming {padding-block:8px}
+  .chat .starters {margin-bottom:8px}
+  .chat .compose {padding-block:7px}
+  .chat .draft-note {margin-top:6px}
+}
+@media(max-width:530px) and (max-height:720px), (max-height:620px) {
+  .chat .starters {gap:4px}
+  .chat .starters button {font-size:12px;padding:7px 6px}
+  .chat .stamp {margin:7px 0}
+  .chat .incoming {padding:6px 11px}
+  .chat .thread {padding-bottom:5px}
+  .chat .reply {padding-block:5px;margin-bottom:6px}
+  .chat .identity {padding-block:6px}
+  .chat .draft-note {margin-top:5px}
+}
+@media(max-height:580px) and (min-width:540px) {
+  #sky main section.contacts {padding-block:60px 6px}
+  #sky .contacts .song-notes {padding-top:5px}
+  #sky main .contacts .chat {display:grid;width:min(100%,780px);grid-template-columns:45% 55%;grid-template-rows:auto minmax(0,1fr);border-radius:18px}
+  .chat .identity {grid-column:1 / -1;padding:3px 14px}
+  .chat .thread {padding-inline:10px;grid-row:2}
+  .chat .compose {grid-row:2;align-self:center;padding:4px 9px}
+  .chat .incoming {font-size:14px;max-width:100%;line-height:1.2;padding:4px 10px}
+  .chat .stamp {margin:5px 0}
+  .chat .starters button {padding:5px;font-size:12px}
+  .chat .starters {margin-bottom:4px}
+  .chat textarea {max-height:clamp(44px,calc(100dvh - 280px),88px)}
+}
+
+@media(max-height:360px) and (min-width:540px) {
+  .chat .compose {padding:2px 5px}
+  .chat .starters {gap:3px}
+  .chat .starters button {font-size:11px;padding:4px 3px}
+  .chat .reply {padding:3px;margin-bottom:4px}
+  .chat .stamp {margin:3px 0}
+  .chat .incoming {font-size:13px;padding:3px 8px}
+  .chat .draft-note {margin-top:2px}
+}
+@media(max-width:539px) and (max-height:540px) {
+  #sky main section.contacts {grid-template-rows:minmax(395px,1fr) auto}
+}

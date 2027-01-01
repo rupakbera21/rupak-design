@@ -81,12 +81,30 @@ export function contact(el) {
     tray.hidden = !open;
     smiley.setAttribute("aria-expanded", String(open));
   }
+  const shortcuts = get(".starters");
+  function fitDraft() {
+    const top = field.scrollTop;
+    field.style.height = "auto";
+    const height = field.scrollHeight;
+    field.style.height = Math.min(88, height) + "px";
+    shortcuts.hidden = height > 44;
+    field.scrollTop = field.selectionEnd === field.value.length ? field.scrollHeight : top;
+  }
+  const fieldObserver = new ResizeObserver(([entry]) => {
+    if (entry.contentRect.width !== lastWidth) {
+      lastWidth = entry.contentRect.width;
+      fitDraft();
+    }
+  });
+  let lastWidth = 0;
+  fieldObserver.observe(field);
+  controller.signal.addEventListener("abort", () => fieldObserver.disconnect(), {once:true});
   const update = () => {
     draft = field.value;
     button.disabled = sending || !draft.trim();
-    field.style.height = "auto";
-    field.style.height = Math.min(92, field.scrollHeight) + "px";
-    status.textContent = "Private message to Rupak";
+    fitDraft();
+    const left = field.maxLength - field.value.length;
+    status.textContent = left <= 300 ? (left ? left + " characters left" : "3,000 character limit reached") : "Private message to Rupak";
   };
   email.value = reply;
   email.oninput = () => {
@@ -96,6 +114,10 @@ export function contact(el) {
   update();
   field.oninput = update;
   function insert(text) {
+    if (field.value.length - (field.selectionEnd - field.selectionStart) + text.length > field.maxLength) {
+      status.textContent = "3,000 character limit";
+      return;
+    }
     field.setRangeText(text, field.selectionStart, field.selectionEnd, "end");
     update();
     field.focus({ preventScroll: true });
@@ -164,7 +186,7 @@ export function contact(el) {
     e.preventDefault();
     showEmojis(false);
     const value = field.value.trim();
-    if (!value || sending) return;
+    if (!value || sending || field.value.length > field.maxLength) return;
     const origin = field.getBoundingClientRect();
     sending = true;
     button.classList.add("transmitting");
@@ -195,11 +217,12 @@ export function contact(el) {
       note.innerHTML =
         '<svg viewBox="0 0 18 16" width="15" height="14" aria-hidden="true"><path d="M2 8l4 4 10-10" pathLength="1" fill="none" stroke="#1265ed" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
       note.append("Sent · " + time());
+      preview.style.animation = "none";
       thread.append(preview, note);
       if (field.value.trim() === value) field.value = "";
       update();
       thread.scrollTop = thread.scrollHeight;
-      if (!reduce) {
+      if (!reduce && preview.offsetHeight < thread.clientHeight) {
         preview.style.animation = "none";
         const dest = preview.getBoundingClientRect();
         const dx = origin.left + origin.width / 2 - dest.left - dest.width / 2;
