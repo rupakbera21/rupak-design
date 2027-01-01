@@ -11,7 +11,7 @@ export function eyePass(renderer, size) {
     uniforms: {
       portrait: { value: target.texture },
       look: { value: offset },
-      open: { value: 1 },
+      closure: { value: 0 },
     },
     vertexShader:
       "varying vec2 v; void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}",
@@ -19,7 +19,7 @@ export function eyePass(renderer, size) {
  varying vec2 v;
  uniform sampler2D portrait;
  uniform vec2 look;
- uniform float open;
+ uniform float closure;
  vec4 sampleAt(vec2 p){return texture2D(portrait,vec2(p.x,322.-p.y)/322.);}
  void main(){
  vec2 p=vec2(v.x,1.-v.y)*322.;
@@ -35,7 +35,30 @@ export function eyePass(renderer, size) {
  float bottom=corner+(12.+2.1*u)*arch;
  float lid=min(local.y-top,bottom-local.y);
  float aperture=smoothstep(-.6,1.1,min(lid,22.6-abs(local.x)));
- if(aperture>0. && open>.001){
+ // The model's Blink morph also flattens the iris. Keep the original eye
+ // texture stationary and move the lid boundaries over it instead.
+ float seam=corner+(5.4+2.*u)*arch;
+ float upper=mix(top,seam,closure);
+ float lower=mix(bottom,seam,closure);
+ if(closure>0. && abs(local.x)<32. && abs(local.y)<29.){
+   float reveal=smoothstep(0.,.16,closure);
+   float zone=1.-smoothstep(1.,1.23,length(vec2((local.x-.7)/26.,(local.y-.5)/20.)));
+   zone=max(zone,smoothstep(-5.,-2.,min(lid,22.6-abs(local.x))));
+   // Use fixed skin anchors so specular flecks don't stretch into stripes.
+   float across=smoothstep(-1.2,1.2,u);
+   vec3 skin=mix(sampleAt(vec2(161.+side*29.,179.)).rgb,
+                 sampleAt(vec2(161.+side*53.,179.)).rgb,across);
+   vec3 cheek=mix(sampleAt(vec2(161.+side*30.,221.)).rgb,
+                  sampleAt(vec2(161.+side*53.,221.)).rgb,across);
+   float h=clamp((local.y-top+4.)/max(1.,bottom-top+8.),0.,1.);
+   vec3 cover=mix(skin,cheek,h);
+   cover*=.97+.065*cos(u*2.)-.13*exp(-abs(local.y-upper)*.46);
+   cover+=vec3(.115,.082,.067)*exp(-.023*(local.y+5.)*(local.y+5.)-3.*u*u);
+   base.rgb=mix(base.rgb,cover,zone*reveal);
+   float gap=min(local.y-upper,lower-local.y);
+   aperture*=smoothstep(-.55,.65,gap)*(1.-smoothstep(.96,1.,closure));
+ }
+ if(aperture>0.){
    vec2 iris=local-vec2(-1.1+side*look.x,look.y);
    float edge=1.-smoothstep(11.3,12.6,length(iris));
    vec2 src=vec2(161.+side*(34.55+iris.x*1.04),199.45+iris.y*1.04);
@@ -45,10 +68,15 @@ export function eyePass(renderer, size) {
    // Shade a continuous eye white in linear light, with a soft upper-lid
    // shadow and a subtle warm reflection near the inside corner.
    float shade=.94-.21*u*u-.00065*local.y*local.y;
-   shade-=.34*exp(-max(0.,local.y-top)*.36);
-   shade-=.08*exp(-max(0.,bottom-local.y)*.46);
+   shade-=.34*exp(-max(0.,local.y-upper)*.36);
+   shade-=.08*exp(-max(0.,lower-local.y)*.46);
    vec3 sclera=mix(vec3(.94,.94,1.),vec3(1.,.89,.86),smoothstep(.15,.98,-u))*shade;
-   base.rgb=mix(base.rgb,mix(sclera,pupil,edge),aperture*open);
+   base.rgb=mix(base.rgb,mix(sclera,pupil,edge),aperture);
+ }
+ if(closure>0. && abs(u)<1.){
+   float width=(.46+.75*arch)*smoothstep(0.,.55,arch);
+   float lash=1.-smoothstep(width-.48,width+.48,abs(local.y-upper+.5));
+   base.rgb=mix(base.rgb,vec3(.019,.011,.012),lash*smoothstep(0.,.16,closure));
  }
  gl_FragColor=base;
  #include <colorspace_fragment>
@@ -63,6 +91,7 @@ export function eyePass(renderer, size) {
   return (model, view, x, y, blink, pose) => {
     if (
       pose === lastPose &&
+      blink === material.uniforms.closure.value &&
       Math.abs(x - lastX) < 0.0005 &&
       Math.abs(y - lastY) < 0.0005
     )
@@ -70,7 +99,7 @@ export function eyePass(renderer, size) {
     lastX = x;
     lastY = y;
     offset.set(x * 8.04, y * (y > 0 ? 4.025 : 1.46));
-    material.uniforms.open.value = 1 - T.MathUtils.smoothstep(blink, 0, 0.48);
+    material.uniforms.closure.value = blink;
     if (pose !== lastPose) {
       renderer.setRenderTarget(target);
       renderer.render(model, view);

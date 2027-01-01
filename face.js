@@ -156,7 +156,6 @@ export async function portrait(progress) {
       part.morphTargetInfluences[keys["Jaw Open"]] = Math.round(parting * calm * 100) / 100;
       part.morphTargetInfluences[keys["Brow Raise"]] = brow;
       const weights = part.morphTargetInfluences;
-      weights[keys.Blink] = blink;
       weights[keys["Brow Up.L"]] = left ? raise : 0;
       weights[keys["Brow Up.R"]] = left ? 0 : raise;
       weights[keys["Smirk.L"]] = left ? smirk : 0;
@@ -169,8 +168,7 @@ export async function portrait(progress) {
       camera,
       gx,
       gy,
-      // Hand off to the mesh before the upper lid crosses the painted iris.
-      Math.min(1, blink * 3),
+      blink,
       parts[0].morphTargetInfluences.join(",") + ":" + shift.x + ":" + shift.y,
     );
     if (!reduce) requestAnimationFrame(render);
