@@ -60,3 +60,16 @@
 #sky .contacts .chat {height:clamp(365px,calc(100dvh - 275px),562px)}
 @media(max-width:760px){#sky main .endlinks{padding-bottom:80px}.song-notes{font-size:12px}}
 @media(prefers-reduced-motion:no-preference){.sound-dock:not([hidden]){animation:player-in .56s ease-out both}@keyframes player-in{from{opacity:0;translate:0 8px}to{opacity:1;translate:0 0}}}
+
+/* Keep the sticker labels clear by using the centre of the mobile header. */
+@media(max-width:760px) {
+  .sound-dock:not([hidden]) {
+    top:calc(var(--gap) + 13px);bottom:auto;
+    padding:0;gap:3px;border:none;box-shadow:none;background:transparent;backdrop-filter:none;
+  }
+  .sound-dock .sound-toggle::before {inset:7px}
+  .sound-dock .sound-toggle svg {width:37px;height:37px}
+  .sound-dock canvas {width:clamp(36px,13vw,58px);height:20px}
+  .sound-dock .song-card,.sound-dock [role=status]:not(:empty) {top:calc(100% + 10px);bottom:auto}
+  body:has(nav.expanded) .sound-dock {visibility:hidden}
+}
