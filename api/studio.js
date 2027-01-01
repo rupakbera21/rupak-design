@@ -63,18 +63,11 @@ async function publish({ head, project: p }) {
     summary: text(p.summary, 78),
     description: text(p.description, 2000),
   };
-  if (i < 0 || i > 1) {
-    check(typeof p.mark === "string" && /^[\u2500-\u27FF]$/u.test(p.mark));
-    for (const key of ["bg", "ink"])
-      check(
-        typeof p[key] === "string" &&
-          /^(white|#[0-9a-f]{3}|#[0-9a-f]{6})$/i.test(p[key]),
-      );
-    Object.assign(item, { mark: p.mark, bg: p.bg, ink: p.ink });
-  }
+  check(Number.isInteger(p.sticker) && p.sticker >= 0 && p.sticker < 48);
+  item.sticker = p.sticker;
   const entries = new Map();
   check(
-    Array.isArray(p.images) && p.images.length > 0 && p.images.length <= 150,
+    Array.isArray(p.images) && p.images.length >= 3 && p.images.length <= 150,
   );
   item.images = p.images.map((image, j) => {
     const known = catalog[i]?.images.find((x) => x.src === image?.src);

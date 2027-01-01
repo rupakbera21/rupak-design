@@ -9,7 +9,12 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob:; connect-src 'self'; base-uri 'none'; form-action 'none'"
     />
-    <link rel="icon" type="image/svg+xml" sizes="any" href="/ru.b-icon.svg?v=14" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      sizes="any"
+      href="/ru.b-icon.svg?v=14"
+    />
     <title>ru.b — Project studio</title>
     <link rel="stylesheet" href="/studio/desk.css" />
     <link rel="stylesheet" href="/studio/bridge.css" />
@@ -50,7 +55,8 @@
           <label id="passwordField" hidden
             >Password<input
               type="password"
-              id="password" disabled
+              id="password"
+              disabled
               required
               autocomplete="current-password"
               maxlength="256"
@@ -76,22 +82,49 @@
         <details id="security">
           <summary>Set or change password</summary>
           <form id="passwordForm" method="post">
-            <input type="email" id="accountEmail" autocomplete="username" readonly hidden>
-            <label>New password
-              <input id="newPassword" type="password" required minlength="12" maxlength="128" autocomplete="new-password">
+            <input
+              type="email"
+              id="accountEmail"
+              autocomplete="username"
+              readonly
+              hidden
+            />
+            <label
+              >New password
+              <input
+                id="newPassword"
+                type="password"
+                required
+                minlength="12"
+                maxlength="128"
+                autocomplete="new-password"
+              />
             </label>
-            <label>Confirm new password
-              <input id="confirmPassword" type="password" required minlength="12" maxlength="128" autocomplete="new-password">
+            <label
+              >Confirm new password
+              <input
+                id="confirmPassword"
+                type="password"
+                required
+                minlength="12"
+                maxlength="128"
+                autocomplete="new-password"
+              />
             </label>
-            <p class="note">Use 12–128 characters. This changes your password for this Supabase account.</p>
+            <p class="note">
+              Use 12–128 characters. This changes your password for this
+              Supabase account.
+            </p>
             <button class="primary" id="savePassword">Save password</button>
             <p role="status" id="passwordStatus"></p>
           </form>
         </details>
         <details id="inbox">
           <summary>Inbox</summary>
-          <div class="bar"><button type="button" id="refreshMail">Refresh</button>
-          <span role="status" id="mailStatus"></span></div>
+          <div class="bar">
+            <button type="button" id="refreshMail">Refresh</button>
+            <span role="status" id="mailStatus"></span>
+          </div>
           <div id="mailList"></div>
           <button type="button" id="olderMail" hidden>Older messages</button>
         </details>
@@ -132,16 +165,11 @@
                 placeholder="What did you design and why?"
               ></textarea>
             </label>
-            <label id="drop"
-              >Drop images or tap to browse<input
-                type="file"
-                multiple
-                id="picker"
-                accept="image/jpeg,image/png,image/webp"
-              /><span
-                >JPG, PNG or WebP · First image becomes the cover</span
-              ></label
-            >
+            <div class="bar">
+              <b>Project images</b><span id="count" role="status"></span>
+            </div>
+            <div id="slots"></div>
+            <p class="note" id="guide"></p>
             <div id="list"></div>
             <button class="primary" id="publish">Publish to website ↗</button>
             <p class="note">
@@ -155,16 +183,20 @@
               <strong id="caption"></strong>
             </div>
             <div class="bar">
-              <b>Folder icon</b><button id="shuffle">Shuffle ↻</button>
+              <b>Project sticker</b><button id="shuffle">Shuffle ↻</button>
             </div>
             <div id="marks"></div>
-            <div id="colors"></div>
+            <p class="note">
+              New projects get a random sticker and a spot on Home. Pick a
+              sticker here to override it.
+            </p>
             <img id="cover" alt="Cover preview" hidden />
           </aside>
         </div>
       </section>
       <div id="status" role="status" hidden></div>
     </main>
+    <script src="/sticker-pack.js" defer></script>
     <script src="/studio/desk.js" defer></script>
   </body>
 </html>

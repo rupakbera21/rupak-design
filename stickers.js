@@ -1,76 +1,11 @@
 import "./stickers.css";
-const ink = "#171735";
-function burst(n, r, R, offset = 0) {
-  return (
-    Array.from({ length: 2 * n }, (_, i) => {
-      const t = (i * Math.PI) / n + offset,
-        v = i % 2 ? r : R;
-      return (
-        (i ? "L" : "M") +
-        (50 + Math.cos(t) * v).toFixed(2) +
-        " " +
-        (50 + Math.sin(t) * v).toFixed(2)
-      );
-    }).join("") + "Z"
-  );
-}
-const spark =
-  '<path d="M0 -9 Q1 -1 8 0 Q1 1 0 9 Q-1 1 -8 0 Q-1 -1 0 -9" fill="white"/>';
-const decals = [
-  [
-    "M38 19C41 -1 62 0 63 19C80 6 94 24 81 37C102 39 100 61 81 63C95 80 77 94 63 81C62 101 40 100 38 81C21 95 5 78 19 63C-1 61 0 39 19 37C5 21 22 6 38 19Z",
-    "#3650ff",
-    '<circle cx="50" cy="50" r="24" fill="#fff345" stroke="#171735" stroke-width="3"/><path d="M35 51Q50 74 65 51M43 40v6m14-6v6" stroke="#171735" fill="none" stroke-width="4.5" stroke-linecap="round"/><g transform="translate(72 28)">' +
-      spark +
-      "</g>",
-  ],
-  [
-    "M5 50C5 7 95 7 95 50S5 93 5 50Z",
-    "#ff71c5",
-    '<g fill="none" stroke="#781347" stroke-width="2"><ellipse cx="50" cy="50" rx="29" ry="32"/><ellipse cx="50" cy="50" rx="12" ry="32"/><path d="M6 50H94M13 34H87M13 66H87"/></g><path fill="#fffde8" stroke="#16172d" stroke-width="2.6" stroke-linejoin="round" d="M13 55L39 45 27 26 36 23 56 39 Q84 28 86 38 Q86 42 60 53L49 76 40 78 43 58 24 63 17 70 12 69 15 61Z"/>',
-  ],
-  [
-    burst(11, 32, 45, -0.2),
-    "#ff6628",
-    '<path fill="#ffdc21" d="' +
-      burst(11, 22, 37, -0.2) +
-      '"/><g stroke="#18132a" stroke-linejoin="round" stroke-width="3.5"><path fill="#fffbef" d="M14 48L84 27 62 76 46 62 30 71 32 55Z"/><path fill="#95bfed" d="M32 55 84 27 42 59 30 71Z"/><path d="M42 59 48 64"/></g>',
-  ],
-  [
-    "M13 28Q14 8 34 9L73 11Q90 12 90 31L88 73Q87 92 67 91L28 89Q8 87 10 67Z",
-    "#ff4823",
-    '<path d="M32 34l-9 31M53 27 40 72M72 32 62 66" fill="none" stroke="#fff6e4" stroke-width="11" stroke-linecap="round"/><g transform="translate(76 75) scale(.65)">' +
-      spark +
-      "</g>",
-  ],
-  [
-    "M6 51A44 44 0 1 0 94 51A44 44 0 1 0 6 51Z",
-    "#c1fa24",
-    '<path d="M12 37L50 40 88 37Q85 75 50 50Q14 76 12 37Z" fill="#161526"/><path d="M25 43l-5 6m12-6-8 10m47-10-7 9" stroke="#fff" stroke-width="2.5"/><path d="M34 66q20 16 34-4" stroke="#161526" stroke-width="5" fill="none" stroke-linecap="round"/>',
-  ],
-  [
-    "M50 88Q2 59 7 32C11 9 39 5 50 26C63 6 91 9 93 32Q98 57 50 88Z",
-    "#9660ff",
-    '<path d="M17 36Q20 18 36 23M61 28Q75 14 84 33" fill="none" stroke="#e9ccff" stroke-width="6" stroke-linecap="round"/><g transform="translate(49 50) scale(2.45)">' +
-      spark +
-      '</g><g transform="translate(70 40) scale(.8)">' +
-      spark +
-      "</g>",
-  ],
-];
+const { ink, decals } = window.rubStickers;
 let serial = 0;
 export function vinyl(button, index, project, reduce) {
   const target = button.querySelector(".icon"),
     id = "vinyl" + ++serial;
-  const [shape, color, graphic] = decals[index] || [
-    decals[3][0],
-    project.bg,
-    '<text x="50" y="68" text-anchor="middle" font-size="54" fill="' +
-      project.ink +
-      '">' +
-      project.mark +
-      "</text>",
-  ];
+  const [shape, color, graphic] =
+    decals[project.sticker ?? index % decals.length];
   target.classList.add("vinyl");
   target.style.setProperty(
     "--slant",
@@ -94,10 +29,7 @@ export function vinyl(button, index, project, reduce) {
     const stack = document.createElement("span");
     stack.className = "prints";
     stack.setAttribute("aria-hidden", "true");
-    const picks =
-      project.id === "jetsetgo" && project.images.length >= 17
-        ? [6, 16]
-        : [2, 1];
+    const picks = window.rubStickers.stackSlots(project).slice(1).reverse();
     for (const j of picks) {
       const img = new Image();
       img.alt = "";

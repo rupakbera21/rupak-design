@@ -239,7 +239,7 @@ function picture(image, index, alt = image.alt) {
     '">'
   );
 }
-const reservedProjects = 4;
+const reservedProjects = Math.min(6, catalog.length);
 const published = catalog.map((p, i) => ({
   ...p,
   name: escapeHtml(p.name),
@@ -255,7 +255,7 @@ projects.splice(
     .map((p, i) => ({ ...projects[i], ...p })),
 );
 for (const p of published.slice(reservedProjects))
-  projects.push({ ...p, style: "--bg:" + p.bg + ";--ink:" + p.ink });
+  projects.push({ ...p, style: "--bg:#edf4ff;--ink:#161631" });
 const art = (p) =>
   '<div class="art" style="' +
   p.style +
@@ -330,7 +330,7 @@ function scatter(el, coords, narrow) {
     }
     const more = document.createElement("button");
     more.className = "more-files";
-    more.textContent = "Folders " + (page + 1) + " / " + total + " →";
+    more.textContent = "Stickers " + (page + 1) + " / " + total + " →";
     more.onclick = () => {
       desktopPage = (page + 1) % total;
       el.cleanup?.();
@@ -468,7 +468,7 @@ function home(el) {
     b.style.setProperty("--fr", [-16, 14, -12, 18, -15, 12][i % 6] + "deg");
     b.innerHTML =
       '<span class="icon">' +
-      p.mark +
+      (p.mark || "") +
       "</span><small>" +
       p.name +
       '</small><span class="peek">' +

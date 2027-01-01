@@ -222,32 +222,6 @@ i:nth-child(4) {
   align-items: start;
   grid-template-columns: 1.35fr 1fr;
 }
-#drop {
-  border: 1px dashed #617eaa;
-  padding: 24px 10px;
-  border-radius: 20px;
-  text-align: center;
-  cursor: pointer;
-}
-#drop span {
-  display: block;
-  font-size: 12px;
-  font-weight: 400;
-  margin-top: 6px;
-}
-#drop.over {
-  background: #fff;
-  outline: 2px solid #1651fd;
-}
-#picker {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-}
-#drop:focus-within {
-  outline: 2px solid blue;
-}
 #preview {
   background: linear-gradient(123deg, #bccfed, #f2faff);
   display: grid;
@@ -439,4 +413,70 @@ i:nth-child(4) {
 #passwordStatus {
   margin: 12px 0 0;
   font-size: 15px;
+}
+#badge {
+  background: none;
+  box-shadow: none;
+  transform: rotate(-10deg);
+}
+#marks button svg,
+#badge svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(1px 3px 2px #1a31542e);
+}
+#marks button {
+  border-radius: 22%;
+  padding: 7%;
+  min-width: 0;
+}
+#slots {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+#slots label {
+  position: relative;
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  padding: 10px 4px;
+  border: 1px dashed #617eaa;
+  background: #ffffff80;
+  border-radius: 14px;
+  text-align: center;
+  cursor: pointer;
+  font-size: clamp(12px, 1.3vw, 15px);
+}
+#slots input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+#slots label:focus-within,
+#slots label:hover {
+  outline: 2px solid #2256ed;
+}
+#slots img,
+#slots strong {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 4/3;
+  object-fit: cover;
+  border-radius: 10px;
+  color: #2256ed;
+  font-size: 25px;
+}
+#publish:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+#count {
+  font-size: 14px;
+  color: #2148ac;
 }

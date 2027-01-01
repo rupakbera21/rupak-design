@@ -1,22 +1,10 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
-const marks = Array.from("✳◒✦◩✺◈✷✲✸✹✴✧✥✤✣✢✱✽✻✼◉◍◐◑◓◔◕◧◨◪◫◬◭◮◰◱◲◳◴◵◶◷◆◇◎◌");
-const tones = [
-  ["#1445df", "white"],
-  ["#fff", "#151515"],
-  ["#ed8007", "white"],
-  ["#fff", "#679342"],
-  ["#18191c", "white"],
-  ["#5953d9", "white"],
-  ["#acf682", "#163a24"],
-  ["#ffcae4", "#942557"],
-];
+const { names, icon, stackSlots } = window.rubStickers;
 let catalog = [],
   pages = [],
   head,
-  mark,
-  bg,
-  ink,
+  sticker,
   busy = false;
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 function note(s) {
@@ -172,11 +160,9 @@ $("lock").onclick = async () => {
     location.reload();
   }
 };
-function choose(m, pair) {
-  mark = m;
-  [bg, ink] = pair;
-  $("badge").textContent = m;
-  Object.assign($("badge").style, { background: bg, color: ink });
+function choose(index) {
+  sticker = index;
+  $("badge").innerHTML = icon(index);
   if (!matchMedia("(prefers-reduced-motion:reduce)").matches)
     $("badge").animate(
       [
@@ -186,18 +172,16 @@ function choose(m, pair) {
       ],
       { duration: 440 },
     );
-  Array.from($("marks").children).forEach((b) =>
-    b.setAttribute("aria-pressed", b.textContent === mark),
-  );
-  Array.from($("colors").children).forEach((b, i) =>
-    b.setAttribute("aria-pressed", tones[i][0] === bg && tones[i][1] === ink),
+  Array.from($("marks").children).forEach((b, i) =>
+    b.setAttribute("aria-pressed", i === index),
   );
 }
 function shuffle() {
-  const pool = marks
-    .slice(6)
-    .filter((m) => m !== mark && !catalog.some((p) => p.mark === m));
-  choose(pick(pool.length ? pool : marks), pick(tones));
+  const all = names.map((_, i) => i).filter((i) => i !== sticker);
+  const unused = all.filter(
+    (i) => i >= 6 && !catalog.some((p) => p.sticker === i),
+  );
+  choose(pick(unused.length ? unused : all));
 }
 $("shuffle").onclick = shuffle;
 function button(text, fn, label = text) {
@@ -208,19 +192,17 @@ function button(text, fn, label = text) {
   b.setAttribute("aria-label", label);
   return b;
 }
-marks.forEach((m) =>
-  $("marks").append(button(m, () => choose(m, [bg, ink]), "Use " + m)),
-);
-tones.forEach(([b, c]) => {
-  let sw = button("✦", () => choose(mark, [b, c]), "Use " + b + " with " + c);
-  Object.assign(sw.style, { background: b, color: c });
-  $("colors").append(sw);
+names.forEach((name, i) => {
+  const b = button("", () => choose(i), name);
+  b.innerHTML = icon(i);
+  b.title = name;
+  $("marks").append(b);
 });
 $("project").oninput = () =>
   ($("caption").textContent = $("project").value || "New project");
 function selectProject(id) {
   pages.forEach((p) => {
-    if (p.file) URL.revokeObjectURL(p.url);
+    if (p?.file) URL.revokeObjectURL(p.url);
   });
   $("which").replaceChildren(
     new Option("＋ New project", ""),
@@ -237,10 +219,7 @@ function selectProject(id) {
   }))
     $(key).value = p?.[k] || "";
   $("project").oninput();
-  const fixed = j === 0 || j === 1;
-  for (const k of ["marks", "colors", "shuffle"]) $(k).hidden = fixed;
-  if (fixed) choose(marks[j], tones[j]);
-  else if (p) choose(p.mark, [p.bg, p.ink]);
+  if (p) choose(p.sticker ?? j % names.length);
   else shuffle();
   pages = p ? p.images.map((image) => ({ url: image.src, image })) : [];
   render();
@@ -251,9 +230,56 @@ $("which").onchange = () => {
 };
 function render() {
   $("list").replaceChildren();
-  $("cover").hidden = !pages.length;
-  if (pages.length) $("cover").src = pages[0].url;
+  const current = catalog.find((x) => x.id === $("which").value);
+  const source = current?.cover?.src || pages[0]?.url;
+  $("cover").hidden = !source;
+  if (source) $("cover").src = source;
+  const filled = pages.filter(Boolean).length;
+  $("count").textContent =
+    filled >= 3 ? "✓ Stack ready" : filled + " / 3 required";
+  $("publish").disabled = filled < 3;
+  $("guide").textContent =
+    (current?.cover ? "Existing cover preserved. " : "") +
+    "3 images minimum · JPG, PNG or WebP · 30 MB each. Select multiple files in a slot to add extra pages.";
+  $("slots").replaceChildren();
+  const indices = stackSlots({
+    id: current?.id,
+    images: pages.map((p) => ({ src: p?.url || "" })),
+  });
+  indices.forEach((index, i) => {
+    const label = document.createElement("label"),
+      input = document.createElement("input");
+    const title = [
+      current?.cover ? "Page 1" : "Cover",
+      "Preview 1",
+      "Preview 2",
+    ][i];
+    label.textContent = title;
+    input.type = "file";
+    input.multiple = true;
+    input.accept = "image/jpeg,image/png,image/webp";
+    input.id = i ? "preview" + i : "picker";
+    input.setAttribute("aria-label", title);
+    input.onchange = () => putFiles(input.files, index);
+    label.append(input);
+    if (pages[index]) {
+      const img = new Image();
+      img.alt = "";
+      img.src = pages[index].url;
+      label.append(img);
+    } else
+      label.append(
+        Object.assign(document.createElement("strong"), { textContent: "＋" }),
+      );
+    label.ondragover = (e) => e.preventDefault();
+    label.ondrop = (e) => {
+      e.preventDefault();
+      putFiles(e.dataTransfer.files, index);
+    };
+    $("slots").append(label);
+  });
   pages.forEach((p, i) => {
+    if (!p) return;
     const row = document.createElement("div"),
       img = new Image(),
       title = document.createElement("span");
@@ -275,7 +301,7 @@ function render() {
       button(
         "×",
         () => {
-          if (p.file) URL.revokeObjectURL(p.url);
+          if (p?.file) URL.revokeObjectURL(p.url);
           pages.splice(i, 1);
           render();
         },
@@ -285,36 +311,33 @@ function render() {
     $("list").append(row);
   });
 }
-function add(files) {
-  if (busy) return;
-  let skipped = false;
-  for (const file of files) {
-    if (
-      !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
-      file.size > 30000000
-    ) {
-      skipped = true;
-      continue;
-    }
-    pages.push({ file, url: URL.createObjectURL(file) });
-  }
-  render();
-  note(
-    skipped
-      ? "Skipped unsupported files. Choose JPG, PNG or WebP up to 30 MB each."
-      : "",
-  );
-}
-$("picker").onchange = (e) => {
-  add(e.target.files);
-  e.target.value = "";
-};
-for (const key of ["dragover", "dragleave", "drop"])
-  $("drop").addEventListener(key, (e) => {
-    e.preventDefault();
-    $("drop").classList.toggle("over", key === "dragover");
-    if (key === "drop") add(e.dataTransfer.files);
+function putFiles(files, index) {
+  const batch = Array.from(files);
+  if (
+    batch.some(
+      (file) =>
+        !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
+        file.size > 30000000,
+    )
+  )
+    return note("Choose JPG, PNG or WebP up to 30 MB.");
+  if (
+    pages.filter(Boolean).length + batch.length - (pages[index] ? 1 : 0) >
+    150
+  )
+    return note("Up to 150 images per project.");
+  batch.forEach((file, i) => {
+    const empty = [0, 1, 2].find((j) => !pages[j]);
+    put(file, i === 0 ? index : (empty ?? pages.length));
   });
+  render();
+  note("");
+}
+function put(file, index) {
+  if (busy || !file) return;
+  if (pages[index]?.file) URL.revokeObjectURL(pages[index].url);
+  pages[index] = { file, url: URL.createObjectURL(file) };
+}
 async function prepare(file) {
   const bitmap = await createImageBitmap(file);
   const scale = Math.min(
@@ -353,9 +376,15 @@ $("editor").onsubmit = async (e) => {
     description: $("story").value.trim(),
     images: [],
   };
-  if (!p.name || !p.type || !p.summary || !p.description || !pages.length)
-    return note("Add an image and complete the project details.");
-  if (!old || catalog.indexOf(old) > 1) Object.assign(p, { bg, ink, mark });
+  if (
+    !p.name ||
+    !p.type ||
+    !p.summary ||
+    !p.description ||
+    pages.filter(Boolean).length < 3
+  )
+    return note("Add three images and complete the project details.");
+  p.sticker = sticker;
   busy = true;
   $("desk").inert = true;
   try {
