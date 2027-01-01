@@ -73,6 +73,13 @@
         </form>
       </section>
       <section id="desk" hidden>
+        <details id="inbox">
+          <summary>Inbox</summary>
+          <div class="bar"><button type="button" id="refreshMail">Refresh</button>
+          <span role="status" id="mailStatus"></span></div>
+          <div id="mailList"></div>
+          <button type="button" id="olderMail" hidden>Older messages</button>
+        </details>
         <div class="bar">
           <h1>Projects</h1>
           <select aria-label="Choose project" id="which"></select>

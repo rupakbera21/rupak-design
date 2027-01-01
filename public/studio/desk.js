@@ -42,6 +42,7 @@ async function api(action, fields = {}) {
     .catch(() => ({ error: "Could not reach the studio service." }));
   if (!res.ok || result.error) {
     if (res.status === 401 && !$("desk").hidden) {
+      clearMail();
       $("desk").hidden = $("lock").hidden = true;
       $("gate").hidden = false;
       mode("password");
@@ -124,6 +125,7 @@ async function openStudio() {
   note("");
 }
 $("lock").onclick = async () => {
+  clearMail();
   $("desk").hidden = true;
   try {
     await logout();
@@ -345,3 +347,59 @@ $("editor").onsubmit = async (e) => {
     $("desk").inert = false;
   }
 };
+
+let mailPage,
+  mailEpoch = 0;
+function clearMail() {
+  mailEpoch++;
+  $("inbox").open = false;
+  $("mailList").replaceChildren();
+  $("mailStatus").textContent = "";
+  $("refreshMail").disabled = false;
+  $("olderMail").hidden = true;
+  mailPage = null;
+}
+async function readMail(cursor) {
+  const epoch = ++mailEpoch;
+  $("refreshMail").disabled = true;
+  $("olderMail").hidden = true;
+  $("mailStatus").textContent = "Loading…";
+  try {
+    const result = await api("inbox", { cursor });
+    if (epoch !== mailEpoch || $("desk").hidden) return;
+    const list = $("mailList");
+    if (!cursor) list.replaceChildren();
+    for (const item of result.messages) {
+      const card = document.createElement("article"),
+        date = document.createElement("small"),
+        body = document.createElement("p");
+      date.textContent = new Date(item.createdAt).toLocaleString();
+      body.textContent = item.message;
+      card.append(date, body);
+      if (item.email) {
+        const link = document.createElement("a");
+        link.href =
+          "mailto:" + encodeURIComponent(item.email).replace("%40", "@");
+        link.textContent = "Reply to " + item.email;
+        card.append(link);
+      }
+      list.append(card);
+    }
+    mailPage = result.cursor;
+    $("mailStatus").textContent = list.childElementCount
+      ? "Newest first"
+      : "No messages yet";
+  } catch (err) {
+    if (epoch === mailEpoch) $("mailStatus").textContent = err.message;
+  } finally {
+    if (epoch === mailEpoch) {
+      $("refreshMail").disabled = false;
+      $("olderMail").hidden = !mailPage;
+    }
+  }
+}
+$("inbox").ontoggle = () => {
+  if ($("inbox").open) readMail();
+};
+$("refreshMail").onclick = () => readMail();
+$("olderMail").onclick = () => readMail(mailPage);

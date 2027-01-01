@@ -233,6 +233,34 @@ module.exports = async (req, res) => {
     if (!token) unauth();
     const { data, error } = await auth.getUser(token);
     if (error || !allowed(data?.user)) unauth();
+    if (action === "inbox") {
+      const { get, list } = require("@vercel/blob");
+      const { cursor } = req.body;
+      if (cursor && (typeof cursor !== "string" || cursor.length > 2048))
+        fail(400, "Invalid page.");
+      const page = await list({
+        prefix: "inbox/",
+        limit: 10,
+        cursor: cursor || undefined,
+      });
+      const messages = await Promise.all(
+        page.blobs.map(async ({ pathname }) => {
+          const result = await get(pathname, { access: "private" });
+          if (result?.statusCode !== 200)
+            fail(502, "Could not open the inbox. Refresh to retry.");
+          const { message, email, createdAt } = await new Response(
+            result.stream,
+          ).json();
+          return { message, email, createdAt };
+        }),
+      );
+      return res.json({
+        messages: messages.sort((a, b) =>
+          b.createdAt.localeCompare(a.createdAt),
+        ),
+        cursor: page.cursor || null,
+      });
+    }
     if (action === "read") return res.json(await read());
     if (action === "upload") {
       check(
@@ -256,12 +284,10 @@ module.exports = async (req, res) => {
     if (action === "publish") return res.json(await publish(req.body));
     fail(400, "Unknown action.");
   } catch (e) {
-    return res
-      .status(e.httpStatus || 502)
-      .json({
-        error: e.httpStatus
-          ? e.message
-          : "Studio service unavailable. Check the project configuration and retry.",
-      });
+    return res.status(e.httpStatus || 502).json({
+      error: e.httpStatus
+        ? e.message
+        : "Studio service unavailable. Check the project configuration and retry.",
+    });
   }
 };

@@ -326,3 +326,30 @@ a.incoming:hover svg {
     margin: 0 0 8px;
   }
 }
+
+#face.mini #head {
+  rotate: none !important;
+  translate: none !important;
+  transform: none !important;
+  transition: none !important;
+}
+.chat .reply {
+  display: block;
+  width: 100%;
+  border: none;
+  border-bottom: 1px solid #dde5ee;
+  background: transparent;
+  padding: 6px 9px 8px;
+  margin: 0 0 9px;
+  font: inherit;
+  font-size: 14px;
+  color: #172339;
+}
+.chat .reply::placeholder {
+  color: #61748a;
+}
+@media (max-width: 530px) {
+  .chat .reply {
+    font-size: 16px;
+  }
+}

@@ -7,15 +7,15 @@ const arrow = icon('<path d="M6 18 18 6M7 6h11v11"/>');
 const smile = icon(
   '<circle cx="12" cy="12" r="9"/><path d="M8.8 14a3.6 3.6 0 0 0 6.4 0M9 9h.01M15 9h.01"/>',
 );
-const copy = icon(
-  '<rect x="8" y="8" width="12" height="13" rx="3"/><path d="M15 5V4a1 1 0 0 0-1-1H6a3 3 0 0 0-3 3v9a1 1 0 0 0 1 1h1"/>',
-);
+const send = icon('<path d="M12 20V4m-7 7 7-7 7 7"/>');
 const starters = [
   ["Project enquiry", "Hi Rupak! I’d like to discuss a design project. "],
   ["Collaborate", "Hi Rupak! I have an idea for a collaboration. "],
   ["Just saying hi", "Hey Rupak! 👋 "],
 ];
-let draft = "";
+let draft = "",
+  reply = "",
+  sending = false;
 export function contact(el) {
   const reduce = matchMedia("(prefers-reduced-motion:reduce)").matches;
   el.className = "contacts";
@@ -37,20 +37,22 @@ export function contact(el) {
   </div>
   <div class="compose">
    <div class="starters">${starters.map(([label], i) => '<button type="button" data-start="' + i + '">' + label + "</button>").join("")}</div>
-   <form>
+   <input class="reply" form="message" type="email" maxlength="254" autocomplete="email" placeholder="Your email for a reply (optional)" aria-label="Your email for a reply (optional)">
+   <form id="message">
     <div class="entry">
-      <textarea rows="1" aria-label="Message draft" placeholder="Write a message…" maxlength="3000"></textarea>
+      <textarea rows="1" aria-label="Message" placeholder="Write a message…" maxlength="3000"></textarea>
       <button type="button" class="smiley" aria-label="Choose emoji" aria-expanded="false">${smile}</button>
     </div>
-    <button class="copy" type="submit" disabled aria-label="Copy draft" title="Copy draft">${copy}</button>
+    <button class="copy" type="submit" disabled aria-label="Send message" title="Send message">${send}</button>
     <div class="emojis" hidden>${["👋", "🙂", "✨", "💙", "🙌", "🚀"].map((e) => '<button type="button">' + e + "</button>").join("")}</div>
    </form>
-   <div class="draft-note" role="status">Draft only · Copy to share</div>
+   <div class="draft-note" role="status">Private message to Rupak</div>
   </div>
  </div>`;
   const get = (s) => el.querySelector(s),
     thread = get(".thread"),
     messages = get(".received"),
+    email = get(".reply"),
     field = get("textarea"),
     status = get(".draft-note"),
     button = get(".copy"),
@@ -81,10 +83,14 @@ export function contact(el) {
   }
   const update = () => {
     draft = field.value;
-    button.disabled = !draft.trim();
+    button.disabled = sending || !draft.trim();
     field.style.height = "auto";
     field.style.height = Math.min(92, field.scrollHeight) + "px";
-    status.textContent = "Draft only · Copy to share";
+    status.textContent = "Private message to Rupak";
+  };
+  email.value = reply;
+  email.oninput = () => {
+    reply = email.value;
   };
   field.value = draft;
   update();
@@ -163,24 +169,45 @@ export function contact(el) {
     e.preventDefault();
     showEmojis(false);
     const value = field.value.trim();
-    if (!value) return;
+    if (!value || sending) return;
+    sending = true;
+    button.disabled = true;
+    status.textContent = "Sending…";
+    const address = email.value.trim();
     try {
-      await navigator.clipboard.writeText(value);
+      const res = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: value, email: address }),
+        signal: AbortSignal.timeout(20000),
+      });
+      if (!res.ok || !(await res.json()).ok) {
+        status.textContent =
+          res.status === 429
+            ? "Please wait 30 seconds before sending again."
+            : "Couldn’t send. Try again shortly.";
+        return;
+      }
+      if (draft.trim() === value) draft = "";
+      if (controller.signal.aborted) return;
+      const preview = document.createElement("div");
+      preview.className = "outgoing";
+      preview.textContent = value;
+      const note = document.createElement("div");
+      note.className = "receipt";
+      note.textContent = "Sent · " + time();
+      thread.append(preview, note);
+      if (field.value.trim() === value) field.value = "";
+      update();
+      bottom();
     } catch {
-      field.select();
-      status.textContent = "Select Copy to keep your draft";
-      return;
+      status.textContent = "Couldn’t confirm delivery. Check your connection.";
+    } finally {
+      sending = false;
+      const current = document.querySelector(
+        "main section:last-child.contacts .copy",
+      );
+      if (current) current.disabled = !draft.trim();
     }
-    if (controller.signal.aborted) return;
-    const preview = document.createElement("div");
-    preview.className = "outgoing";
-    preview.textContent = value;
-    const note = document.createElement("div");
-    note.className = "receipt";
-    note.textContent = "Copied · Not sent";
-    thread.append(preview, note);
-    if (field.value.trim() === value) field.value = "";
-    update();
-    bottom();
   };
 }

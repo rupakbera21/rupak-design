@@ -54,6 +54,7 @@ export async function portrait(progress) {
     if (reduce || e.pointerType === "touch") return;
     cursor = [e.clientX, e.clientY];
     moved = performance.now();
+    if (box.classList.contains("mini")) return;
     const r = box.getBoundingClientRect(),
       dx = e.clientX - r.left - r.width / 2,
       dy = e.clientY - r.top - r.height / 2;
@@ -86,6 +87,11 @@ export async function portrait(progress) {
       requestAnimationFrame(render);
       return;
     }
+    const fixed = box.classList.contains("mini");
+    if (fixed && canvas.style.rotate) {
+      canvas.style.rotate = "";
+      canvas.style.translate = "";
+    }
     let blink = 0;
     if (!reduce) {
       if (cursor && ms - moved < 6000) follow();
@@ -108,8 +114,8 @@ export async function portrait(progress) {
           0,
         );
       }
-      const smile = expression(0.06),
-        pout = expression(0.54);
+      const smile = fixed ? 0 : expression(0.06),
+        pout = fixed ? 0 : expression(0.54);
       for (const part of parts)
         for (const [key, value] of Object.entries({
           Blink: blink,
@@ -121,7 +127,8 @@ export async function portrait(progress) {
         }))
           part.morphTargetInfluences[part.morphTargetDictionary[key]] = value;
     }
-    shift.set(Math.round(gx * 12) * 0.005, Math.round(gy * 8) * 0.005);
+    if (fixed) shift.set(0, 0);
+    else shift.set(Math.round(gx * 12) * 0.005, Math.round(gy * 8) * 0.005);
     draw(
       scene,
       camera,

@@ -388,3 +388,34 @@ i:nth-child(4) {
   letter-spacing: 0.36em;
   font-variant-numeric: tabular-nums;
 }
+#inbox {
+  padding: 18px 22px;
+  background: #ffffffc9;
+  border-radius: 20px;
+  margin-bottom: 20px;
+}
+#inbox summary {
+  cursor: pointer;
+  font-size: 21px;
+  font-weight: 650;
+}
+#inbox .bar {
+  margin: 14px 0;
+  font-size: 14px;
+}
+#mailList article {
+  padding: 18px 0;
+  border-top: 1px solid #cedbed;
+  overflow-wrap: anywhere;
+}
+#mailList p {
+  white-space: pre-wrap;
+  margin: 8px 0;
+}
+#mailList a {
+  color: #174eaa;
+}
+#inbox small,
+#mailStatus {
+  color: #566881;
+}
