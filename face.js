@@ -52,6 +52,7 @@ export async function portrait(progress) {
   const actor = personality();
   actor.reset(performance.now());
   let cursor, active = false, closure = 0;
+  let raiseLevel = 0, smirkLevel = 0, calmLevel = 1, left = false;
   const visible = () => !box.classList.contains("mini") && !box.classList.contains("away");
   document.addEventListener("visibilitychange", () => {
     active = false;
@@ -140,10 +141,15 @@ export async function portrait(progress) {
     const grin = pulse(0.45, 1.75, 3.9);
     const smile = 0.24 + Math.round(42 * grin + 28 * pulse(5, 6.15, 8.25)) / 100;
     const parting = Math.round(11 * pulse(0.95, 1.95, 3.25)) / 100;
-    const calm = 1 - (pose?.soften || 0);
-    const left = pose?.side < 0;
-    const raise = Math.round((pose?.brow || 0) * 100) / 100;
-    const smirk = Math.round((pose?.smirk || 0) * 100) / 100;
+    // Let interrupted expressions relax instead of snapping on pointer re-entry.
+    const settle = enabled ? 1 - Math.exp(-dt / 68) : 1;
+    calmLevel += (1 - (pose?.soften || 0) - calmLevel) * settle;
+    raiseLevel += ((pose?.brow || 0) - raiseLevel) * settle;
+    smirkLevel += ((pose?.smirk || 0) - smirkLevel) * settle;
+    if (pose?.brow || pose?.smirk) left = pose.side < 0;
+    const calm = calmLevel;
+    const raise = Math.round(raiseLevel * 100) / 100;
+    const smirk = Math.round(smirkLevel * 100) / 100;
     for (const part of parts) {
       const keys = part.morphTargetDictionary;
       part.morphTargetInfluences[keys.Smile] = Math.round(smile * calm * 100) / 100;
@@ -163,7 +169,8 @@ export async function portrait(progress) {
       camera,
       gx,
       gy,
-      blink,
+      // Hand off to the mesh before the upper lid crosses the painted iris.
+      Math.min(1, blink * 3),
       parts[0].morphTargetInfluences.join(",") + ":" + shift.x + ":" + shift.y,
     );
     if (!reduce) requestAnimationFrame(render);
