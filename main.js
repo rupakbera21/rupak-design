@@ -356,7 +356,7 @@ sessionStorage.setItem("scatter", layout);
 const positions = new Map();
 function home(el) {
   el.innerHTML =
-    '<div class="bubble">loading 0%</div><div class="intro"></div>';
+    '<div class="bubble">loading 0%</div><div class="intro" role="heading" aria-level="1"></div>';
   el.className = "home";
   const bubble = el.querySelector(".bubble");
   bubble.innerHTML = "<span>loading 0%</span>";
@@ -641,12 +641,12 @@ function welcome(el, instant) {
   const lines =
     innerWidth <= 760
       ? [
-          "Hello, my name is Rupak.",
+          "Hello, I’m Rupak Bera.",
           "I’m a designer and developer",
           "based in Kolkata, IN.",
         ]
       : [
-          "Hello, my name is Rupak.",
+          "Hello, I’m Rupak Bera.",
           "I’m a designer and developer in Kolkata.",
         ];
   const text = lines.join("\n");
@@ -665,6 +665,7 @@ function welcome(el, instant) {
       easing: "cubic-bezier(.34,1.56,.64,1)",
     });
   }
+  intro.setAttribute("aria-label", lines.join(" "));
   intro.replaceChildren();
   let time = 450;
   for (const c of text) {
