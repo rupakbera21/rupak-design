@@ -1,9 +1,6 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
 const { names, icon, stackSlots } = window.rubStickers;
-document.querySelectorAll(".orbit i").forEach((tile,i)=>{
-  tile.innerHTML=icon([9,14,25,32][i]);
-});
 let catalog = [],
   pages = [],
   head,
