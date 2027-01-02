@@ -1,11 +1,6 @@
-import track from "./music.json";
-import source from "./music-source.js";
+import tracks from "./playlist.js";
 import "./sound.css";
-
-const audio = new Audio();
-audio.preload = "none";
-audio.loop = true;
-audio.src = source;
+let track=tracks[0];
 const prompt = document.createElement("button");
 prompt.className = "sound-invite";
 prompt.textContent = "♪  Tap to play";
@@ -73,10 +68,75 @@ const bars = Array.from({length:11},(_,i)=>{
 });
 const bins = new Uint8Array(1024);
 const ring = toggle.querySelector(".elapsed");
-audio.addEventListener("timeupdate", () => {
-  if (Number.isFinite(audio.duration) && audio.duration > 0)
-    ring.setAttribute("stroke-dashoffset", 100 * (1 - audio.currentTime / audio.duration));
-});
+// Schedule both envelopes on the audio clock. Suspending the context
+// freezes the overlap along with playback, even when the page is hidden.
+const fadeIn=Float32Array.from({length:257},(_,i)=>Math.sin(i*Math.PI/512));
+const fadeOut=fadeIn.slice().reverse();
+let input, current, upcoming, preparing=false, preloadTimer, pauseTimer;
+function progress(){
+  if(!current) return;
+  const t=ctx.currentTime;
+  const item=upcoming && t>=upcoming.mid ? upcoming : current;
+  if(track!==tracks[item.index]){
+    track=tracks[item.index];
+    card.replaceChildren();
+    credits(card);
+  }
+  const fraction=Math.max(0,Math.min(1,(t-item.start)/(item.end-item.start)));
+  ring.setAttribute("stroke-dashoffset",100*(1-fraction));
+}
+function schedule(buffer,index,previous){
+  const now=ctx.currentTime+.04;
+  const span=Math.min(buffer.duration/4,previous ? Math.max(0,Math.min(
+    tracks[previous.index].overlap,previous.end-now,(previous.end-previous.start)/4)) : 0);
+  const start=span>0 ? previous.end-span : now;
+  const node=ctx.createBufferSource(),gain=ctx.createGain();
+  node.buffer=buffer;
+  node.connect(gain).connect(input);
+  gain.gain.setValueCurveAtTime(fadeIn,start,span||.65);
+  if(span>0)previous.gain.gain.setValueCurveAtTime(fadeOut,start,span);
+  const item={index,start,end:start+buffer.duration,mid:start+span/2,gain};
+  node.onended=()=>{
+    node.disconnect();gain.disconnect();
+    if(current!==item)return;
+    current=upcoming;upcoming=null;
+    progress();
+    if(current)plan();
+  };
+  node.start(start);
+  if(previous)upcoming=item;
+  else {current=item;plan()}
+  progress();
+}
+function plan(){
+  clearTimeout(preloadTimer);preloadTimer=null;
+  if(!current||upcoming||preparing||!wantsPlay)return;
+  const delay=current.end-ctx.currentTime-55;
+  if(delay>0)preloadTimer=setTimeout(()=>{preloadTimer=null;plan()},delay*1000+50);
+  else prepare((current.index+1)%tracks.length);
+}
+async function prepare(index){
+  if(preparing)return;
+  preparing=true;
+  try{
+    for(let tries=0;tries<tracks.length;tries++){
+      const next=(index+tries)%tracks.length;
+      try{
+        const response=await fetch(tracks[next].src,{signal:AbortSignal.timeout?.(30000)});
+        if(!response.ok)throw Error("Track unavailable");
+        const buffer=await ctx.decodeAudioData(await response.arrayBuffer());
+        if(buffer.duration<2)throw Error("Empty recording");
+        schedule(buffer,next,current);
+        status.textContent="";
+        return;
+      }catch(err){console.warn("Unable to load",tracks[next].title,err)}
+    }
+    if(current)preloadTimer=setTimeout(()=>prepare(index),10000);
+    else {wantsPlay=false;sync();status.textContent="Music unavailable. Press play to retry."}
+  }finally{preparing=false;if(current&&!upcoming&&!preloadTimer)plan()}
+}
+
+setInterval(()=>{if(wantsPlay)progress()},180);
 // Analyse the dry signal so quiet sections keep the same visual detail.
 const bands = [6900,2650,890,285,110,58,165,475,1550,4200,9800];
 const envelope = new Float32Array(bands.length);
@@ -99,15 +159,15 @@ function draw() {
   bands.forEach((hz,i)=>{
     const energy=band(hz*.72,hz*1.35);
     const center=1-Math.abs(5-i)/6;
-    const next=audio.paused?0:reduced||!analyser?center*5:
+    const next=!wantsPlay?0:reduced||!analyser?center*5:
       Math.min(9.6,Math.pow(energy,1.32)*(7+center*4)+attack*center*6);
-    const value=audio.paused||reduced?next:Math.max(next,envelope[i]*Math.exp(-dt/95));
+    const value=!wantsPlay||reduced?next:Math.max(next,envelope[i]*Math.exp(-dt/95));
     envelope[i]=value;
     const half=Math.max(.05,value);
     bars[i].setAttribute("y1",(11-half).toFixed(2));
     bars[i].setAttribute("y2",(11+half).toFixed(2));
   });
-  if(!audio.paused && !reduced) frame=requestAnimationFrame(draw);
+  if(wantsPlay && !reduced) frame=requestAnimationFrame(draw);
 }
 // Only process the selected recording. A quiet, filtered early reflection
 // changes with each room and the live energy of the current track.
@@ -116,14 +176,14 @@ function tone(el) {
   if (!el) return;
   target = el.matches(".contacts") ? .085 : el.matches(".about,.detail") ? .12 :
     el.matches(".works") ? .155 : .18;
-  if (wantsPlay && !audio.paused) level();
+  if (wantsPlay) level();
   if(!ctx || !filter || !el) return;
   const t=ctx.currentTime;
   filter.frequency.setTargetAtTime(el.matches(".about")?1800:el.matches(".contacts")?1050:el.matches(".works,.detail")?4700:3100,t,.32);
   echo.gain.setTargetAtTime(el.matches(".contacts") ? .018:.045,t,.28);
 }
 function connect(){
-  if(ctx || !window.AudioContext) return;
+  if(ctx) return;
   ctx=new AudioContext();
   volume=ctx.createGain(); volume.gain.value=0;
   analyser=ctx.createAnalyser(); analyser.fftSize=2048;
@@ -133,7 +193,7 @@ function connect(){
   filter=ctx.createBiquadFilter(); filter.type="lowpass";
   const delay=ctx.createDelay(); delay.delayTime.value=.093;
   echo=ctx.createGain(); echo.gain.value=.025;
-  const input=ctx.createMediaElementSource(audio);
+  input=ctx.createGain();
   // Gently reduce louder passages before applying the section's gain.
   const compressor = ctx.createDynamicsCompressor();
   compressor.threshold.value = -18;
@@ -152,10 +212,10 @@ function level(slow=false) {
     volume.gain.cancelScheduledValues(now);
     volume.gain.setTargetAtTime(target,now,slow ? .52 : .36);
   }
-  else audio.volume=target;
+
   clearTimeout(levelTimer);
   levelTimer=setTimeout(()=>{
-    const gain=volume ? volume.gain.value : audio.volume;
+    const gain=volume.gain.value;
     dock.setAttribute("aria-description","Automatic music level "+Math.round(gain*1000)/10+"%");
   }, slow?3200:2300);
 }
@@ -167,23 +227,19 @@ function sync(){
 let attempt=0;
 async function play(){
   const id=++attempt;
+  clearTimeout(pauseTimer);
   status.textContent="";
   wantsPlay=true;
   try {
-    try { connect() } catch { ctx=volume=filter=analyser=null; }
-    if(volume) {
-      volume.gain.cancelScheduledValues(ctx.currentTime);
-      volume.gain.setValueAtTime(0,ctx.currentTime);
-    }
-    else audio.volume=.01;
-    sync();
-    await Promise.all([ctx?.resume(),audio.play()]);
+    connect();
+    await ctx.resume();
     if(id!==attempt)return;
-    if(ctx && ctx.state!=="running") throw Error();
     level(true);sync();
+    if(!current)prepare(0);
+    else plan();
   } catch {
     if(id!==attempt)return;
-    wantsPlay=false;audio.pause();sync();
+    wantsPlay=false;sync();
     status.textContent="Playback blocked or unavailable. Press play to retry.";
   }
 }
@@ -201,7 +257,11 @@ addEventListener("click",unlock,true);
 addEventListener("keydown",unlock,true);
 toggle.onclick=()=>{
   if(!wantsPlay)return play();
-  attempt++;wantsPlay=false;audio.pause();sync();
+  attempt++;wantsPlay=false;sync();
+  clearTimeout(preloadTimer);
+  volume.gain.cancelScheduledValues(ctx.currentTime);
+  volume.gain.setTargetAtTime(0,ctx.currentTime,.022);
+  pauseTimer=setTimeout(()=>{if(!wantsPlay)ctx.suspend()},130);
 };
 function show(open){card.hidden=!open;info.setAttribute("aria-expanded",String(open))}
 info.onclick=()=>show(card.hidden);
