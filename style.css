@@ -1347,3 +1347,19 @@ header .dark:hover:after {
 #sky, main { overflow: clip; }
 main > section { overflow-anchor: none; overscroll-behavior: contain; }
 #sky #face:is(.mini,.away,.bio) { transition: none; }
+
+/* Keep both university stickers beside the portrait in the About intro. */
+.about > .file {
+  display: block;
+  margin-top: 0;
+}
+@media (min-width: 761px) {
+  .about > .file[data-project="amity"] { left: max(16%, 50% - 340px) !important; }
+  .about > .file[data-project="sxuk"] { left: min(84%, 50% + 340px) !important; }
+}
+#sky main:has(.about > .file:is(.previewing, .selected, :focus-visible):not(.muted, .drag)) {
+  z-index: 3;
+}
+.about > .file:is(.previewing, .selected, :focus-visible):not(.muted, .drag) {
+  z-index: 4;
+}
