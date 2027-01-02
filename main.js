@@ -717,7 +717,7 @@ function about(el) {
     ["Web", "Development"],
   ];
   el.innerHTML =
-    '<article><p>I’m Rupak, a designer and developer in Kolkata. I work on interfaces, games and computer vision, from a family radio to small-drone detection.</p><button class="dark">Scroll ↓</button></article><div class="journey"><h2>What I do</h2>' +
+    '<article><p>I’m Rupak, a designer and developer based in Kolkata. I love giving interfaces a little personality. Double-tap my cheek and I’ll wink.</p><button class="dark">Scroll ↓</button></article><div class="journey"><h2>What I do</h2>' +
     rows
       .map(
         ([a, b]) =>
