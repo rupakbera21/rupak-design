@@ -254,7 +254,11 @@ module.exports = async (req, res) => {
     if (action === "send") {
       if (matches(email)) {
         const {error} = await auth.signInWithOtp({
-          email: owner.trim().toLowerCase(), options:{shouldCreateUser:false}
+          email: owner.trim().toLowerCase(), options:{
+            shouldCreateUser:false,
+            // The shared Supabase email template can use this redirect to identify Studio emails.
+            emailRedirectTo:"https://rupak-design.vercel.app/studio/"
+          }
         });
         throttled(error);
         if (error) fail(503,"Email delivery is unavailable. Please try again later.");
