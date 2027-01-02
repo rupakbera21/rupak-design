@@ -1,3 +1,4 @@
+import { gestures } from "./voxel.js";
 import { secrets } from "./secrets.js";
 import { attention } from "./attention.js";
 import { projectLooks } from "./project-looks.js";
@@ -53,6 +54,7 @@ export async function portrait(progress) {
     gy = 0,
     tx = 0,
     ty = 0;
+  const voxel = reduce ? null : gestures(box);
   const actor = personality();
   actor.reset(performance.now());
   const hiddenReaction = reduce ? null : secrets(box, canvas, actor.reset);
@@ -102,6 +104,7 @@ export async function portrait(progress) {
   if (!reduce) installPortraitEffects(box, canvas);
   function render(ms) {
     if (box.classList.contains("away") && !reduce) {
+      voxel(ms,false);
       hiddenReaction(ms, false);
       projects.update(false, 0);
       active = false;
@@ -119,7 +122,9 @@ export async function portrait(progress) {
     const pose = enabled ? actor.sample(ms) : null;
     const dt = Math.max(0, ms - last);
     const reaction = projects?.update(enabled && !box.classList.contains("bio"), dt);
-    const secret = hiddenReaction?.(ms, enabled && !reaction && !box.classList.contains("bio"));
+    const fx = voxel?.(ms, enabled && !reaction && !box.classList.contains("bio"));
+    const hidden = hiddenReaction?.(ms, enabled && !fx && !reaction && !box.classList.contains("bio"));
+    const secret = fx?.expression || hidden;
     const glance = secret || (!reduce && attention(ms, box));
     const blend = (base, key) => reaction
       ? base + ((reaction.look[key] || 0) - base) * reaction.weight
@@ -202,6 +207,7 @@ export async function portrait(progress) {
       blink,
       parts[0].morphTargetInfluences.join(",") + ":" + shift.x + ":" + shift.y + ":" + (projects?.stamp || ""),
       secret ? secret.side * Math.round(secret.wink * 100) / 100 : 0,
+      fx,
     );
     if (!reduce) requestAnimationFrame(render);
   }

@@ -19,11 +19,15 @@ export function installPortraitEffects(box, canvas) {
     ctx = overlay.getContext("2d");
     ctx.imageSmoothingEnabled = false;
     layers = new Map();
+    const frozen=document.createElement("canvas");
+    frozen.width=canvas.width;
+    frozen.height=canvas.height;
+    frozen.getContext("2d",{willReadFrequently:true}).drawImage(canvas,0,0);
     for (const step of new Set(sizes)) {
       const sample = document.createElement("canvas");
       sample.width = sample.height = Math.round(side / step);
       const c = sample.getContext("2d");
-      c.drawImage(canvas, 0, 0, sample.width, sample.height);
+      c.drawImage(frozen, 0, 0, sample.width, sample.height);
       layers.set(step, {
         sample,
         colors: c.getImageData(0, 0, sample.width, sample.height).data,
@@ -173,11 +177,12 @@ export function installPortraitEffects(box, canvas) {
       active = e.pointerId;
       box.setPointerCapture(active);
     }
-    add(e, true);
+    anchor = [e.clientX,e.clientY];
+    requestAnimationFrame(()=>{if(!box.dataset.voxel)add(e, true)});
   };
   box.onpointermove = (e) => {
     if (
-      active === e.pointerId &&
+      !box.dataset.voxel && active === e.pointerId &&
       Math.hypot(e.clientX - anchor[0], e.clientY - anchor[1]) >= 9
     )
       add(e, false);

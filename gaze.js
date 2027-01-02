@@ -1,9 +1,12 @@
+import { blocks } from "./voxel.js";
 import * as T from "three";
 
 // In the supplied mesh the irises share the face material. Resample the two
 // eye openings independently after morphing, before applying the head tilt.
 export function eyePass(renderer, size) {
   const target = new T.WebGLRenderTarget(size, size, { samples: 2 });
+  target.depthTexture = new T.DepthTexture(size,size);
+  let cells, wasVoxel=false;
   const offset = new T.Vector2(),
     scene = new T.Scene(),
     camera = new T.Camera();
@@ -89,11 +92,11 @@ export function eyePass(renderer, size) {
   let lastPose,
     lastX = Infinity,
     lastY = Infinity;
-  return (model, view, x, y, blink, pose, wink = 0) => {
+  return (model, view, x, y, blink, pose, wink = 0, fx) => {
     const left = Math.max(blink, -wink), right = Math.max(blink, wink);
     const lids = material.uniforms.lids.value;
     if (
-      pose === lastPose &&
+      !fx && !wasVoxel && pose === lastPose &&
       left === lids.x && right === lids.y &&
       Math.abs(x - lastX) < 0.0005 &&
       Math.abs(y - lastY) < 0.0005
@@ -107,6 +110,12 @@ export function eyePass(renderer, size) {
       renderer.setRenderTarget(target);
       renderer.render(model, view);
       lastPose = pose;
+    }
+    wasVoxel=!!fx;
+    if(fx){
+      cells ??= blocks(renderer,size,target.depthTexture);
+      cells(fx,scene,camera);
+      return;
     }
     renderer.setRenderTarget(null);
     renderer.render(scene, camera);
