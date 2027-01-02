@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 340" fill="none">
+  <defs>
+    <linearGradient id="chrome">
+      <stop stop-color="#53659c"/><stop offset=".06" stop-color="#f4fcff"/>
+      <stop offset=".15" stop-color="#a8c9ff"/><stop offset=".27" stop-color="#526eae"/>
+      <stop offset=".45" stop-color="white"/><stop offset=".62" stop-color="#e7f3ff"/>
+      <stop offset=".82" stop-color="#829bdb"/><stop offset=".94" stop-color="#fff"/>
+      <stop offset="1" stop-color="#6583bc"/>
+    </linearGradient>
+    <linearGradient id="rim" x2=".5" y2="1">
+      <stop stop-color="#fff"/><stop offset=".34" stop-color="#90cdff"/>
+      <stop offset=".7" stop-color="#4e58ed"/><stop offset="1" stop-color="#171d86"/>
+    </linearGradient>
+    <radialGradient id="enamel" cx=".23" cy="0" r="1.09">
+      <stop stop-color="#91ccff"/><stop offset=".27" stop-color="#498aff"/>
+      <stop offset=".59" stop-color="#2554ff"/><stop offset=".88" stop-color="#2628d4"/>
+      <stop offset="1" stop-color="#5452ff"/>
+    </radialGradient>
+    <linearGradient id="gloss" x2=".2" y2="1">
+      <stop stop-color="#fff" stop-opacity=".87"/><stop offset="1" stop-color="white" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="slot" x2="0" y2="1">
+      <stop stop-color="#070d48"/><stop offset="1" stop-color="#182895"/>
+    </linearGradient>
+    <path id="bow" d="M110 145V99a60 60 0 0 1 120 0v46"/>
+    <path id="hole" d="M158 206a24 24 0 1 1 24 0l7 31q1 7-6 7h-26q-7 0-6-7z"/>
+    <path id="star" d="M0-25C3-6 6-3 22 0 6 3 3 6 0 25-3 6-6 3-22 0-6-3-3-6 0-25Z"/>
+  </defs>
+  <g transform="rotate(-9 170 170)">
+    <use href="#bow" stroke="#53669e" stroke-width="37" transform="translate(2 3)"/>
+    <use href="#bow" stroke="url(#chrome)" stroke-width="34"/>
+    <path d="M99 106V96c0-40 28-69 69-70" stroke="url(#gloss)" stroke-width="5" stroke-linecap="round"/>
+    <rect x="61" y="118" width="222" height="182" rx="49" fill="url(#rim)"/>
+    <rect x="57" y="114" width="222" height="178" rx="47" fill="url(#enamel)" stroke="url(#rim)" stroke-width="3"/>
+    <path d="M67 185v-20q0-43 44-43h111q36 0 44 30c-69-17-127 38-199 33" fill="url(#gloss)" opacity=".47"/>
+    <path d="M70 161q4-32 38-34h26" stroke="url(#gloss)" stroke-width="5" stroke-linecap="round"/>
+    <path d="M80 274q9 11 36 11h109q41 0 47-39" stroke="#9aaaff" stroke-width="3" opacity=".46" stroke-linecap="round"/>
+    <use href="#hole" fill="#94baff" transform="translate(0 4)"/>
+    <use href="#hole" fill="url(#slot)" stroke="#152aa3" stroke-width="3"/>
+    <text x="169" y="275" text-anchor="middle" font-family="Arial,sans-serif" font-weight="bold" font-size="24" letter-spacing="-1.6" fill="#fff">ru.b</text>
+  </g>
+  <use href="#star" transform="translate(258 83)" fill="white"/>
+  <use href="#star" transform="translate(290 62) scale(.45)" fill="#527dfc"/>
+  <use href="#star" transform="translate(44 240) scale(.68)" fill="white"/>
+</svg>
