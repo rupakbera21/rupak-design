@@ -9,7 +9,8 @@ test("Studio requires email confirmation and a verified TOTP session",async t=>{
   const previous={...process.env};
   Object.assign(process.env,env);
   t.after(()=>{for(const k in env) if(previous[k]===undefined)delete process.env[k];else process.env[k]=previous[k]});
-  let factors=[],enrollments=0;
+  const oldId="00000000-0000-0000-0000-000000000002";
+  let factors=[],enrollments=0,confirmed=false;
   const user={id,email:owner,email_confirmed_at:"2026-01-01",factors};
   const auth={
     signInWithOtp:async input=>{assert.equal(input.options.shouldCreateUser,false);return {}},
@@ -23,6 +24,7 @@ test("Studio requires email confirmation and a verified TOTP session",async t=>{
   require.cache[path].exports=original;
   t.mock.method(global,"fetch",async (url,options)=>{
     const p=url.pathname;
+    if(p.endsWith("/rub_studio_verified"))return Response.json(confirmed);
     if(p.endsWith("/factors")){
       enrollments++;
       factors.push({id,factor_type:"totp",friendly_name:"ru.b Studio",status:"unverified"});
@@ -31,7 +33,9 @@ test("Studio requires email confirmation and a verified TOTP session",async t=>{
     if(p.endsWith("/challenge"))return Response.json({id:"test-challenge"});
     if(p.endsWith("/verify")){
       if(JSON.parse(options.body).code!=="123456")return Response.json({},{status:422});
-      factors[0].status="verified";
+      const selected=factors.find(f=>p.includes(f.id));
+      selected.status="verified";
+      confirmed=selected.id===id;
       return Response.json({access_token:"second",expires_in:3600});
     }
     if(p.endsWith("/logout"))return new Response(null,{status:204});
@@ -53,5 +57,20 @@ test("Studio requires email confirmation and a verified TOTP session",async t=>{
   assert.match(done.cookie,/Max-Age=3600/);
   assert.equal((await request("verify")).body.qr,undefined);
   assert.equal(enrollments,1);
+  factors.splice(0,factors.length,{id:oldId,factor_type:"totp",friendly_name:"PERCEPTION",status:"verified"});
+  const transfer=await request("verify");
+  assert.equal(transfer.body.migrate,true);
+  assert.equal(transfer.body.qr,undefined);
+  const pairing=await request("totp",transfer.cookie);
+  assert.match(pairing.body.qr,/^data:image\/svg/);
+  assert.equal((await request("read",pairing.cookie)).status,401);
+  const active=await request("totp",pairing.cookie);
+  assert.equal(active.body.ok,true);
+  assert.equal(confirmed,true);
+  const repeat=await request("verify");
+  assert.equal(repeat.body.migrate,false);
+  assert.equal(repeat.body.qr,undefined);
+  assert.equal((await request("totp",repeat.cookie)).body.ok,true);
+  assert.equal(enrollments,2);
   assert.match((await request("logout",done.cookie)).cookie,/Max-Age=0/);
 });

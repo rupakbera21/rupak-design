@@ -57,14 +57,14 @@ window.addEventListener("pageshow", (e) => {
   if (e.persisted) location.reload();
 });
 let method, waiting=false, timer;
-function mode(next, qr) {
+function mode(next, qr, migrate=false) {
   method=next;
   clearTimeout(timer);
   const app=next==="totp", email=next==="verify", first=next==="send";
-  $("title").textContent=first?"Welcome back.":email?"Check your inbox.":app?(qr?"Pair your phone.":"One last step."):"You’re verified.";
+  $("title").textContent=first?"Welcome back.":email?"Check your inbox.":app?(migrate?"Confirm your old code.":qr?"Pair your phone.":"One last step."):"You’re verified.";
   $("hint").textContent=first?"Sign in to your portfolio with an email code and Microsoft Authenticator.":
     email?"Enter the latest code sent to "+$("email").value.trim()+".":
-    app?(qr?"In Microsoft Authenticator, tap +, choose Other account, then scan this QR code. Enter the six digits below within five minutes.":"Enter the current six-digit code from Microsoft Authenticator."):"Open your workspace to continue.";
+    app?(migrate?"Use your existing PERCEPTION code once. Then scan a new QR code for ru.b Studio.":qr?"In Microsoft Authenticator, tap +, choose Other account, then scan this QR code. Enter the six digits below within five minutes.":"Enter the six-digit ru.b Studio code from Microsoft Authenticator."):"Open your workspace to continue.";
   $("address").hidden=$("email").disabled=!first;
   $("codeField").hidden=$("code").disabled=!(app||email);
   $("code").required=app||email;
@@ -84,7 +84,7 @@ function mode(next, qr) {
   $("two").classList.toggle("current",!first&&!email);
   $("resend").hidden=!email;
   $("restart").hidden=first;
-  $("sign").textContent=first?"Send email code ↗":email?"Verify email ↗":app?"Unlock studio ↗":"Open studio ↗";
+  $("sign").textContent=first?"Send email code ↗":email?"Verify email ↗":app?(migrate?"Set up ru.b Studio ↗":"Unlock studio ↗"):"Open studio ↗";
   $("loginStatus").textContent="";
 }
 mode("send");
@@ -105,7 +105,8 @@ $("login").onsubmit=async e=>{
     if(method!=="open"){
       const result=await api(method,{email:$("email").value.trim(),code:$("code").value.trim()});
       if(method==="send")return mode("verify");
-      if(method==="verify")return mode("totp",result.qr);
+      if(result.step==="totp")return mode("totp",result.qr,result.migrate);
+      if(!result.ok)throw Error("Please restart sign-in.");
       mode("open");
     }
     await loadCatalog();

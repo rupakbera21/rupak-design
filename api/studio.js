@@ -1,6 +1,6 @@
 const { createClient } = require("@supabase/supabase-js");
 const repository = "https://api.github.com/repos/rupakbera21/rupak-design";
-const cookie = "__Host-rubstudio2";
+const cookie = "__Host-rubstudio3";
 function fail(status, message) {
   throw Object.assign(new Error(message), { httpStatus: status });
 }
@@ -254,7 +254,7 @@ module.exports = async (req, res) => {
     if (action === "send") {
       if (matches(email)) {
         const {error} = await auth.signInWithOtp({
-          email: owner.trim().toLowerCase(), options:{shouldCreateUser:false}
+          email: owner.trim().toLowerCase(), options:{shouldCreateUser:false,emailRedirectTo:"https://rupak-design.vercel.app/studio/"}
         });
         throttled(error);
         if (error) fail(503,"Email delivery is unavailable. Please try again later.");
@@ -286,6 +286,24 @@ module.exports = async (req, res) => {
       }
       return method==="DELETE"?null:r.json();
     }
+    const studio = user => verified(user).find(f=>f.friendly_name===label);
+    async function requireStudio(jwt) {
+      const response=await fetch(new URL("/rest/v1/rpc/rub_studio_verified",url.trim()), {
+        method:"POST",body:"{}",cache:"no-store",redirect:"error",signal:AbortSignal.timeout(8000),
+        headers:{apikey:key.trim(),Authorization:"Bearer "+jwt,"Content-Type":"application/json"}
+      });
+      if (!response.ok) fail(503,"Could not confirm Studio access. Please try again.");
+      if ((await response.json())!==true) expired();
+    }
+    async function pair(jwt,user) {
+        // Only clean up this Studio's interrupted setup. Never remove verified factors.
+        for(const f of factors(user).filter(f=>f.status==="unverified" && f.friendly_name===label))
+          await mfa(jwt,factorPath(f.id),undefined,"DELETE");
+        const enrolled=await mfa(jwt,"/factors",{factor_type:"totp",friendly_name:label,issuer:"ru.b"});
+        const svg=enrolled.totp?.qr_code;
+        if (typeof svg!=="string" || !svg.includes("<svg")) fail(502,"Could not generate a setup code.");
+        return "data:image/svg+xml;base64,"+Buffer.from(svg).toString("base64");
+    }
     if (action === "verify") {
       const invalid = () => fail(422,"Check your email address and use the latest email code.");
       if (!matches(email) || typeof code!=="string" || !/^\d{6,10}$/.test(code)) invalid();
@@ -296,18 +314,10 @@ module.exports = async (req, res) => {
       const fresh=await auth.getUser(jwt);
       if (fresh.error || !allowed(fresh.data.user)) expired();
       const user=fresh.data.user;
-      let qr;
-      if (!verified(user).length) {
-        // Only clean up this Studio's interrupted setup. Never remove verified factors.
-        for(const f of factors(user).filter(f=>f.status==="unverified" && f.friendly_name===label))
-          await mfa(jwt,factorPath(f.id),undefined,"DELETE");
-        const enrolled=await mfa(jwt,"/factors",{factor_type:"totp",friendly_name:label,issuer:"ru.b"});
-        const svg=enrolled.totp?.qr_code;
-        if (typeof svg!=="string" || !svg.includes("<svg")) fail(502,"Could not generate a setup code.");
-        qr="data:image/svg+xml;base64,"+Buffer.from(svg).toString("base64");
-      }
+      const migrate=verified(user).length>0 && !studio(user);
+      const qr=!verified(user).length ? await pair(jwt,user) : undefined;
       setCookie(jwt,Math.min(300,data.session.expires_in||300));
-      return res.json({step:"totp",qr});
+      return res.json({step:"totp",qr,migrate});
     }
     if (!token) expired();
     async function identity(jwt) {
@@ -321,11 +331,14 @@ module.exports = async (req, res) => {
     }
     const {user,aal}=await identity(token);
     if (action==="totp") {
-      if (aal!=="aal1") expired();
+      if (aal!=="aal1" && aal!=="aal2") expired();
       if (typeof code!=="string" || !/^\d{6}$/.test(code)) fail(422,"Enter six digits.");
       const active=verified(user);
-      const factor=active.find(f=>f.friendly_name===label) || active[0] ||
-        factors(user).find(f=>f.status==="unverified" && f.friendly_name===label);
+      const migrate=aal==="aal1" && !studio(user) && active.length===1;
+      const pending=factors(user).find(f=>f.status==="unverified" && f.friendly_name===label);
+      // A previous authenticator authorises enrolment only, never the editor.
+      const factor=migrate ? active[0] : aal==="aal2" ? pending :
+        studio(user) || (active.length===0 && pending);
       if (!factor) expired();
       const path=factorPath(factor.id);
       const challenge=await mfa(token,path+"/challenge",{});
@@ -334,10 +347,18 @@ module.exports = async (req, res) => {
       const next=await identity(session.access_token);
       if (next.aal!=="aal2" || next.user.id!==user.id ||
           !verified(next.user).some(f=>f.id===factor.id)) expired();
+      if (migrate) {
+        if(studio(next.user)) expired();
+        const qr=await pair(session.access_token,next.user);
+        setCookie(session.access_token,Math.min(300,session.expires_in||300));
+        return res.json({step:"totp",qr});
+      }
+      await requireStudio(session.access_token);
       setCookie(session.access_token,Math.min(3600,session.expires_in||3600));
       return res.json({ok:true});
     }
-    if (aal!=="aal2" || !verified(user).length) expired();
+    if (aal!=="aal2" || !studio(user)) expired();
+    await requireStudio(token);
     if (action === "musicPart") return res.json(await musicPart(req.body));
     if (action === "publishMusic") return res.json(await publishMusic(req.body));
     if (action === "inbox") {
