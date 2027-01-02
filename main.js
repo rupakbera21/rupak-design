@@ -258,7 +258,7 @@ projects.splice(
 );
 for (const p of published.slice(reservedProjects))
   projects.push({ ...p, style: "--bg:#edf4ff;--ink:#161631" });
-projects.push(...education);
+const details = [...projects, ...education];
 const development = p => p.id === "apna" || p.id === "noticesaathi";
 const art = (p) =>
   '<div class="art" style="' +
@@ -432,14 +432,14 @@ function home(el) {
           ],
         ]
   )[layout].slice();
-  if (projects.length === 8) {
-    // Two degrees flank the original six projects. Preserve a clear face and caption.
+  if (projects.length === 6) {
+    // Preserve a clear face and caption.
     if (narrow) {
-      coords.splice(0, 6, [16,19],[50,22],[84,19],[16,85],[50,87],[84,85],[13,48],[87,48]);
+      coords.splice(0, 6, [16,19],[50,22],[84,19],[16,85],[50,87],[84,85]);
     } else {
-      const slots = [[12,24],[32,18],[68,19],[88,29],[15,76],[83,77],[9,49],[91,53]];
+      const slots = [[12,24],[32,18],[68,19],[88,29],[15,76],[83,77]];
       const orders = [[0,1,2,3,4,5],[4,0,5,2,1,3],[1,3,0,5,4,2],[5,2,4,1,3,0]];
-      coords.splice(0,6,...orders[layout].map(j=>slots[j]),slots[6],slots[7]);
+      coords.splice(0,6,...orders[layout].map(j=>slots[j]));
     }
   } else scatter(el, coords, narrow);
   if (narrow) {
@@ -451,6 +451,10 @@ function home(el) {
       if (main.lastChild === el) face.style.marginTop = -el.scrollTop + "px";
     };
   }
+  mountStickers(el, projects, coords, narrow);
+  if (loaded) welcome(el, true);
+}
+function mountStickers(el, entries, coords, narrow) {
   const select = (b) => {
     el.querySelectorAll(".file").forEach((f) =>
       f.classList.toggle("selected", b === f),
@@ -459,10 +463,10 @@ function home(el) {
   el.onpointerdown = (e) => {
     if (e.target === el) select(null);
   };
-  projects.forEach((p, i) => {
+  entries.forEach((p, i) => {
     if (!coords[i]) return;
     const b = document.createElement("button"),
-      [x, y] = positions.get(i) || coords[i];
+      [x, y] = (p.type === 'Education' ? null : positions.get(i)) || coords[i];
     if (p.id) b.dataset.project = p.id;
     if (p.id === "last-bench-wars" || p.id === "noticesaathi") b.dataset.wideLabel = "";
     b.className = "file" + (y < 35 ? " low" : "");
@@ -528,6 +532,7 @@ function home(el) {
     resize.observe(el);
     const cleanup = el.cleanup;
     el.cleanup = () => {
+      clearTimeout(timer);
       resize.disconnect();
       cleanup?.();
     };
@@ -576,7 +581,7 @@ function home(el) {
       align();
       b.setPointerCapture(e.pointerId);
       suppressDouble = false;
-      const reposition = e.pointerType === "mouse" && (e.shiftKey || !p.images);
+      const reposition = p.type !== "Education" && e.pointerType === "mouse" && (e.shiftKey || !p.images);
       if (!reposition) peel.start();
       drag = [e.clientX, e.clientY, b.offsetLeft, b.offsetTop, reposition];
     };
@@ -629,7 +634,6 @@ function home(el) {
       if (!e.detail) location.hash = p.id || "study-" + i;
     };
   });
-  if (loaded) welcome(el, true);
 }
 function welcome(el, instant) {
   const bubble = el.querySelector(".bubble"),
@@ -765,6 +769,7 @@ function about(el) {
   const obs = new ResizeObserver(update);
   obs.observe(el);
   el.cleanup = () => obs.disconnect();
+  mountStickers(el, education, [[16, 33], [84, 33]], innerWidth <= 760);
   update();
 }
 function works(el) {
@@ -788,7 +793,7 @@ function works(el) {
     "</div>";
 }
 function detail(el, i) {
-  const p = projects[i],
+  const p = details[i],
     next =
       published[
         (published.findIndex((q) => q.id === p.id) + 1) % published.length
@@ -830,7 +835,7 @@ function detail(el, i) {
     viewer(el, p, glide, reduce);
   }
   el.querySelector("button").onclick = () => {
-    if (p.type === "Education") location.hash = "home";
+    if (p.type === "Education") location.hash = "about";
     else goBack();
   };
 }
@@ -844,7 +849,7 @@ let current = -1,
 history.scrollRestoration = "manual";
 function route() {
   const key = location.hash.slice(1).toLowerCase(),
-    slot = projects.findIndex((p, j) => p.id === key || key === "study-" + j),
+    slot = details.findIndex((p, j) => p.id === key || key === "study-" + j),
     study = slot >= 0;
   const i = study
     ? 4
@@ -871,7 +876,7 @@ function route() {
   main.append(el);
   document
     .querySelectorAll("nav a")
-    .forEach((a, j) => a.classList.toggle("active", j === (study ? 3 : i + 1)));
+    .forEach((a, j) => a.classList.toggle("active", j === (study ? (details[slot].type === "Education" ? 2 : 3) : i + 1)));
   face.style.marginTop = "";
   $("footer").hidden = i !== 0;
   face.className = ["", "bio", "away", "mini", "away"][i];
@@ -1016,7 +1021,10 @@ onkeydown = (e) => {
   if (e.key === "Escape") {
     menu(false);
     document.querySelectorAll(".file").forEach((b) => b.classList.add("muted"));
-    if (current === 4) goBack();
+    if (current === 4) {
+      if (main.lastChild.classList.contains("degree")) location.hash = "about";
+      else goBack();
+    }
     else document.querySelector(".selected")?.classList.remove("selected");
   }
 };
