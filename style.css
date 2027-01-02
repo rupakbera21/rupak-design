@@ -856,6 +856,29 @@ header.glass > *:not(.dark) {
 .skills + .skills + .skills span + span {
   --thread: #168ab4;
 }
+.row.skills.development span {
+  --thread: #d84760;
+}
+.row.skills.development span + span {
+  --thread: #488943;
+}
+@media (max-width: 760px) {
+  .row.skills.development span {
+    translate: calc(-1 * min(var(--push), 25vw - 17px)) 0;
+  }
+  .row.skills.development span + span {
+    translate: min(var(--push), 25vw - 17px) 0;
+  }
+  .row.skills.development span {
+    width: min(25vw, 9em);
+    display: grid;
+    place-items: center;
+    text-align: center;
+    text-wrap: balance;
+    line-height: 1.15;
+    padding-inline: 5px;
+  }
+}
 .row.skills svg {
   position: absolute;
   inset: 4px;

@@ -726,7 +726,8 @@ function about(el) {
       )
       .join("") +
     '<h2>My skills</h2><div class="row skills"><span>Prototyping</span><span>Visual design</span></div><div class="row skills"><span>3D interaction</span><span>Front-end</span></div>' +
-    '<div class="row skills"><span>Machine learning</span><span>Python</span></div><a class="dark" href="#works">See my work ↗</a></div>';
+    '<div class="row skills"><span>Machine learning</span><span>Python</span></div>' +
+    '<div class="row skills development"><span>Motion design</span><span>Back-end development</span></div><a class="dark" href="#works">See my work ↗</a></div>';
   for (const tag of el.querySelectorAll(".skills span")) {
     tag.insertAdjacentHTML(
       "beforeend",
