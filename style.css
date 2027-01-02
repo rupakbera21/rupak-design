@@ -850,6 +850,12 @@ header.glass > *:not(.dark) {
 .skills + .skills span + span {
   --thread: #ed7929;
 }
+.skills + .skills + .skills span {
+  --thread: #8654cf;
+}
+.skills + .skills + .skills span + span {
+  --thread: #168ab4;
+}
 .row.skills svg {
   position: absolute;
   inset: 4px;
