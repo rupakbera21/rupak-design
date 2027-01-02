@@ -432,31 +432,71 @@
     "name": "APNA",
     "type": "Voice & web development",
     "summary": "A family radio that turns everyday updates into reasons to call home.",
-    "description": "A family recipe that stops just before the spices go in is a good reason to call Dadi. APNA turns family updates, old photographs and unfinished stories into moments like that.\n\nI built the web experience with Next.js and connected Sarvam’s translation, speech and voice agent tools. Family members can listen to a bulletin in their own language and navigate by voice.",
+    "description": "Dadi’s handwritten mango pickle recipe stops just before the spices go in. Rohan can guess, or he can call her. I built APNA around that small moment of curiosity.\n\nOn Ghar, a voice note sits beside the family updates. Rohan can read the recipe one line at a time and save the question he wants to ask. If now isn’t a good time to call, he can leave a note or set a reminder.\n\nI used Sarvam AI for translation, speech and voice navigation. Family members can listen in 11 languages, while Pihu guides them by voice in Hindi or English.",
     "link": "https://apna-home-radio.vercel.app/",
     "images": [
       {
-        "src": "/cases/apna.webp",
-        "width": 1448,
-        "height": 1086,
-        "alt": "APNA family radio with a photograph tucked behind it"
+        "src": "/cases/apna-ghar.webp",
+        "width": 1440,
+        "height": 960,
+        "alt": "Ghar dashboard with Dadi’s voice note and the Sharma family updates"
+      },
+      {
+        "src": "/cases/apna-recipe.webp",
+        "width": 1440,
+        "height": 960,
+        "alt": "Dadi’s handwritten mango pickle recipe with its Hindi transcript"
       }
-    ]
+    ],
+    "tech": [
+      "Next.js",
+      "React",
+      "TypeScript",
+      "Sarvam AI",
+      "Supabase"
+    ],
+    "cover": {
+      "src": "/cases/apna.webp",
+      "width": 1448,
+      "height": 1086,
+      "alt": "APNA family radio with a photograph tucked behind it"
+    }
   },
   {
     "id": "noticesaathi",
     "name": "NoticeSaathi",
     "type": "AI & web development",
     "summary": "A GST notice reader for small businesses, in English, Hindi and Bengali.",
-    "description": "A scanned notice can bury the two things a shop owner needs first — the amount and the reply date. NoticeSaathi brings both into view and helps prepare questions for a chartered accountant.\n\nI worked on the Next.js and TypeScript interface, including in-browser text recognition for scans and photos. Users can correct the extracted text, check official sources and listen to an explanation in three languages.",
+    "description": "A shop owner opens a GST notice and has two immediate questions. How much is listed, and when is the reply due? I designed NoticeSaathi to put those details beside the original text.\n\nI used PDF.js and Tesseract.js to read documents and scans in the browser. Traders can correct the transcript and hide personal details before sending the reviewed text for analysis. AI assistance is optional.\n\nThe result is available in English, Hindi and Bengali, with a read-aloud option. Traders can export a summary for their chartered accountant or explore the flow using 104 synthetic notices.",
     "link": "https://noticesaathi.vercel.app/",
     "images": [
       {
-        "src": "/cases/noticesaathi.webp",
-        "width": 1448,
-        "height": 1086,
-        "alt": "NoticeSaathi receipt printer with a checked GST notice"
+        "src": "/cases/notice-summary.webp",
+        "width": 1440,
+        "height": 960,
+        "alt": "NoticeSaathi showing a synthetic GST notice with the amount and reply date"
+      },
+      {
+        "src": "/cases/notice-library.webp",
+        "width": 1440,
+        "height": 960,
+        "alt": "Sample library with GST form filters and a preview of an ASMT-10 notice"
       }
-    ]
+    ],
+    "tech": [
+      "Next.js",
+      "React",
+      "TypeScript",
+      "PDF.js",
+      "Tesseract.js",
+      "Gemini",
+      "Groq"
+    ],
+    "cover": {
+      "src": "/cases/noticesaathi.webp",
+      "width": 1448,
+      "height": 1086,
+      "alt": "NoticeSaathi receipt printer with a checked GST notice"
+    }
   }
 ]

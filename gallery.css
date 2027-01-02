@@ -166,3 +166,13 @@
 @media(min-width:761px){
  .detail.journal:has(.pages > img:only-child){padding-right:3vw}
 }
+
+.journal.development .story { align-items: flex-start; gap: 4vw; margin-top: 4vh; }
+.development .story h1 {font-size:clamp(38px,6.45vw,116px)}
+.tech-list {display:flex;flex-wrap:wrap;gap:7px;list-style:none;margin:22px 0 26px;padding:0;max-width:32em}
+.tech-list li {padding:.48em .9em;border:1px solid #213b5826;background:#ffffff80;color:#20374e;border-radius:999px;font-size:clamp(13px,1.02vw,17px);line-height:1.2;white-space:nowrap}
+.story .live-project {display:inline-flex;align-items:center;min-height:44px;padding:.78em 1.22em;color:white;background:#191919;border:0;border-radius:999px;font-size:clamp(15px,1.16vw,20px)}
+.story .live-project:hover,.story .live-project:focus-visible {background:#0058d0}
+.journal.development .pages {display:grid;gap:clamp(16px,3vw,52px);background:none}
+.journal.development .pages img {border-radius:clamp(10px,1.5vw,30px)}
+@media(max-width:760px){.development .story h1{font-size:12vw}.tech-list{margin:16px 0 20px}.journal.development .story>div:last-child{margin-top:28px}}

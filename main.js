@@ -812,13 +812,18 @@ function detail(el, i) {
       p.type +
       "</small><h1>" +
       p.name +
-      "</h1></div><div><p>" +
+      "</h1>" +
+      (p.tech ? '<ul class="tech-list" aria-label="Technologies">' +
+        p.tech.map(t => "<li>" + escapeHtml(t) + "</li>").join("") +
+        '</ul><a class="live-project" target="_blank" rel="noopener noreferrer" href="' +
+        escapeHtml(p.link) + '">Visit ' + p.name + ' ↗</a>' : "") +
+      "</div><div><p>" +
       escapeHtml(p.description) +
       "</p>" +
-      (p.link
+      (p.link && !p.tech
         ? '<a target="_blank" rel="noopener noreferrer" href="' +
           escapeHtml(p.link) +
-          '">' + (development(p) ? "Open " + p.name : "View on Behance") + ' ↗</a>'
+          '">' + "View on Behance" + ' ↗</a>'
         : "") +
       '</div></div><div class="pages">' +
       p.images
@@ -832,6 +837,7 @@ function detail(el, i) {
       next.name +
       " ↗</a></div>";
     el.querySelector(".turn button").onclick = () => glide(el, 0);
+    if (p.tech) el.classList.add("development");
     viewer(el, p, glide, reduce);
   }
   el.querySelector("button").onclick = () => {
