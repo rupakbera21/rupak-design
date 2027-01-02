@@ -92,18 +92,22 @@ function schedule(buffer,index,previous){
   const start=span>0 ? previous.end-span : now;
   const node=ctx.createBufferSource(),gain=ctx.createGain();
   node.buffer=buffer;
-  node.connect(gain).connect(input);
+  const trim=ctx.createGain();
+  trim.gain.value=10**(tracks[index].db/20);
+  node.connect(gain).connect(trim).connect(input);
+  const offset=tracks[index].offset||0;
+  const duration=buffer.duration-offset-tracks[index].tail;
   gain.gain.setValueCurveAtTime(fadeIn,start,span||.65);
   if(span>0)previous.gain.gain.setValueCurveAtTime(fadeOut,start,span);
-  const item={index,start,end:start+buffer.duration,mid:start+span/2,gain};
+  const item={index,start,end:start+duration,mid:start+span/2,gain};
   node.onended=()=>{
-    node.disconnect();gain.disconnect();
+    node.disconnect();gain.disconnect();trim.disconnect();
     if(current!==item)return;
     current=upcoming;upcoming=null;
     progress();
     if(current)plan();
   };
-  node.start(start);
+  node.start(start,offset,duration);
   if(previous)upcoming=item;
   else {current=item;plan()}
   progress();
@@ -258,7 +262,7 @@ addEventListener("keydown",unlock,true);
 toggle.onclick=()=>{
   if(!wantsPlay)return play();
   attempt++;wantsPlay=false;sync();
-  clearTimeout(preloadTimer);
+  clearTimeout(preloadTimer);preloadTimer=null;
   volume.gain.cancelScheduledValues(ctx.currentTime);
   volume.gain.setTargetAtTime(0,ctx.currentTime,.022);
   pauseTimer=setTimeout(()=>{if(!wantsPlay)ctx.suspend()},130);
