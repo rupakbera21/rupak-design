@@ -1,6 +1,9 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
 const { names, icon, stackSlots } = window.rubStickers;
+document.querySelectorAll(".orbit i").forEach((tile,i)=>{
+  tile.innerHTML=icon([9,14,25,32][i]);
+});
 let catalog = [],
   pages = [],
   head,
@@ -29,19 +32,14 @@ async function api(action, fields = {}) {
     .json()
     .catch(() => ({ error: "Could not reach the studio service." }));
   if (!res.ok || result.error) {
-    if (res.status === 401 && !$("desk").hidden) {
-      resetPasswordForm();
-      clearMail();
-      $("desk").hidden = $("lock").hidden = true;
-      $("gate").hidden = false;
-      mode("password");
+    if (res.status === 401) {
+      if (!$("desk").hidden) location.reload();
+      else mode("send");
     }
     throw Error(result.error || "Request failed.");
   }
   return result;
 }
-const signIn = (action, email, password, code) =>
-  api(action, { email, password, code });
 const logout = () => api("logout");
 async function loadCatalog() {
   const data = await api("read");
@@ -58,110 +56,84 @@ const encode = (bytes) => {
 window.addEventListener("pageshow", (e) => {
   if (e.persisted) location.reload();
 });
-let method = "send",
-  waiting = false;
-function mode(next) {
-  method = next;
-  const pw = next === "password",
-    code = next === "verify";
-  $("passwordField").hidden = $("password").disabled = !pw;
-  $("codeField").hidden = $("code").disabled = $("resend").hidden = !code;
-  $("code").required = code;
-  $("password").value = $("code").value = "";
-  $("email").readOnly = code;
-  $("pwMode").setAttribute("aria-pressed", pw);
-  $("otpMode").setAttribute("aria-pressed", !pw);
-  $("sign").textContent = pw
-    ? "Unlock studio ↗"
-    : code
-      ? "Verify and unlock ↗"
-      : "Send email code ↗";
-  $("hint").textContent = code
-    ? "Enter the code in your email. Check spam if it’s missing."
-    : pw
-      ? "Forgot your password? Choose Email code."
-      : "Use the email address registered for this Studio.";
-  note("");
+let method, waiting=false, timer;
+function mode(next, qr) {
+  method=next;
+  clearTimeout(timer);
+  const app=next==="totp", email=next==="verify", first=next==="send";
+  $("title").textContent=first?"Welcome back.":email?"Check your inbox.":app?(qr?"Pair your phone.":"One last step."):"You’re verified.";
+  $("hint").textContent=first?"Sign in to your portfolio with an email code and Microsoft Authenticator.":
+    email?"Enter the latest code sent to "+$("email").value.trim()+".":
+    app?(qr?"In Microsoft Authenticator, tap +, choose Other account, then scan this QR code. Enter the six digits below within five minutes.":"Enter the current six-digit code from Microsoft Authenticator."):"Open your workspace to continue.";
+  $("address").hidden=$("email").disabled=!first;
+  $("codeField").hidden=$("code").disabled=!(app||email);
+  $("code").required=app||email;
+  $("code").value="";
+  $("code").pattern=app?"[0-9]{6}":"[0-9]{6,10}";
+  $("code").maxLength=app?6:10;
+  $("codeName").textContent=app?"Authenticator code":"Email code";
+  $("qr").removeAttribute("src");
+  $("qr").hidden=!qr;
+  if(qr) $("qr").src=qr;
+  if(app) timer=setTimeout(()=>{
+    if(method==="totp"&&!waiting){
+      mode("send"); $("loginStatus").textContent="Setup expired. Request a new email code.";
+    }
+  },300000);
+  $("one").classList.toggle("current",first||email);
+  $("two").classList.toggle("current",!first&&!email);
+  $("resend").hidden=!email;
+  $("restart").hidden=first;
+  $("sign").textContent=first?"Send email code ↗":email?"Verify email ↗":app?"Unlock studio ↗":"Open studio ↗";
+  $("loginStatus").textContent="";
 }
 mode("send");
-$("pwMode").onclick = () => mode("password");
-$("otpMode").onclick = () => mode("send");
-$("resend").onclick = () => {
-  mode("send");
-  $("login").requestSubmit();
+$("restart").onclick=async()=>{
+  if(waiting)return;
+  $("login").inert=true;
+  try {await logout();mode("send");}catch {location.reload();}
+  finally {$("login").inert=false;}
 };
-$("login").onsubmit = async (e) => {
+$("resend").onclick=()=>{mode("send");$("login").requestSubmit()};
+$("login").onsubmit=async e=>{
   e.preventDefault();
-  if (waiting) return;
-  waiting = true;
-  $("login").inert = true;
-  note(method === "send" ? "Requesting a code…" : "Checking your account…");
+  if(waiting)return;
+  waiting=true;
+  $("login").inert=true;
+  $("loginStatus").textContent=method==="send"?"Sending…":"Checking…";
   try {
-    const email = $("email").value.trim();
-    await signIn(method, email, $("password").value, $("code").value.trim());
-    if (method === "send") {
-      mode("verify");
-      return;
+    if(method!=="open"){
+      const result=await api(method,{email:$("email").value.trim(),code:$("code").value.trim()});
+      if(method==="send")return mode("verify");
+      if(method==="verify")return mode("totp",result.qr);
+      mode("open");
     }
-    await openStudio();
-  } catch (err) {
-    note(err.message);
-  } finally {
-    $("password").value = $("code").value = "";
-    $("login").inert = false;
-    waiting = false;
+    await loadCatalog();
+    selectProject("");
+    $("accountEmail").textContent=$("email").value.trim();
+    $("gate").hidden=true;
+    $("desk").hidden=$("lock").hidden=false;
+    window.scrollTo(0,0);
+  }catch(err){$("loginStatus").textContent=err.message;}
+  finally{
+    $("code").value="";
+    $("login").inert=false;
+    waiting=false;
+    if(!$("code").disabled)$("code").focus();
   }
 };
-async function openStudio() {
-  await loadCatalog();
-  $("gate").hidden = true;
-  $("desk").hidden = $("lock").hidden = false;
-  selectProject("");
-  $("accountEmail").value = $("email").value.trim();
-  $("security").open = method === "verify";
-  window.scrollTo(0, 0);
+for(const tab of $("tools").children) tab.onclick=()=>{
+  for(const button of $("tools").children){
+    const panel=$(button.dataset.panel),selected=button===tab;
+    panel.hidden=!selected;
+    if(panel.tagName==="DETAILS")panel.open=selected;
+    button.setAttribute("aria-pressed",String(selected));
+  }
   note("");
-}
-function resetPasswordForm() {
-  $("passwordForm").reset();
-  $("accountEmail").value = "";
-  $("passwordStatus").textContent = "";
-  $("security").open = false;
-}
-$("passwordForm").onsubmit = async (e) => {
-  e.preventDefault();
-  const form = $("passwordForm"),
-    status = $("passwordStatus");
-  if (form.inert) return;
-  if ($("newPassword").value !== $("confirmPassword").value) {
-    status.textContent =
-      "Passwords don’t match. Please re-enter the confirmation.";
-    $("confirmPassword").select();
-    return;
-  }
-  form.inert = true;
-  status.textContent = "Saving…";
-  try {
-    await api("setPassword", { password: $("newPassword").value });
-    status.textContent =
-      "Password saved. Next time choose Password to sign in.";
-  } catch (err) {
-    if (!$("desk").hidden) status.textContent = err.message;
-    else note(err.message);
-  } finally {
-    $("newPassword").value = $("confirmPassword").value = "";
-    form.inert = false;
-  }
 };
-$("lock").onclick = async () => {
-  resetPasswordForm();
-  clearMail();
-  $("desk").hidden = true;
-  try {
-    await logout();
-  } finally {
-    location.reload();
-  }
+$("signout").onclick=$("lock").onclick=async()=>{
+  clearMail();$("desk").hidden=true;
+  try {await logout();}finally{location.reload();}
 };
 function choose(index) {
   sticker = index;
@@ -204,6 +176,7 @@ names.forEach((name, i) => {
 $("project").oninput = () =>
   ($("caption").textContent = $("project").value || "New project");
 function selectProject(id) {
+  $("total").textContent=catalog.length;
   pages.forEach((p) => {
     if (p?.file) URL.revokeObjectURL(p.url);
   });

@@ -1,6 +1,6 @@
 const { createClient } = require("@supabase/supabase-js");
 const repository = "https://api.github.com/repos/rupakbera21/rupak-design";
-const cookie = "__Host-rubstudio";
+const cookie = "__Host-rubstudio2";
 function fail(status, message) {
   throw Object.assign(new Error(message), { httpStatus: status });
 }
@@ -200,13 +200,24 @@ module.exports = async (req, res) => {
       !/^application\/json(?:;|$)/i.test(req.headers["content-type"] || "")
     )
       fail(403, "Open the studio on its own website.");
-    const { action, email, password, code, content } = req.body || {};
+    const { action, email, code, content } = req.body || {};
+    if (!["send","verify","totp","logout","read","inbox","upload","publish","musicPart","publishMusic"].includes(action)) fail(400,"Unknown action.");
+    if (["send","verify","totp","logout"].includes(action) &&
+        Number(req.headers["content-length"])>4096) fail(413,"Sign-in request is too large.");
     const token = req.headers.cookie
       ?.split(/; */)
       .find((s) => s.startsWith(cookie + "="))
       ?.slice(cookie.length + 1);
     if (action === "logout") {
       setCookie("", 0);
+      // Clear local access even if the identity provider is offline.
+      if (token && process.env.SUPABASE_URL && process.env.SUPABASE_PUBLISHABLE_KEY) {
+        const end=new URL("/auth/v1/logout?scope=local",process.env.SUPABASE_URL.trim());
+        if(end.protocol==="https:") await fetch(end,{
+          method:"POST",redirect:"error",cache:"no-store",signal:AbortSignal.timeout(4000),
+          headers:{apikey:process.env.SUPABASE_PUBLISHABLE_KEY.trim(),Authorization:"Bearer "+token}
+        }).catch(()=>{});
+      }
       return res.json({ ok: true });
     }
     const {
@@ -226,113 +237,107 @@ module.exports = async (req, res) => {
         detectSessionInUrl: false,
       },
     });
-    const matches = (address) =>
-      typeof address === "string" &&
+    const matches = address => typeof address === "string" &&
       address.trim().toLowerCase() === owner.trim().toLowerCase();
-    const allowed = (user) =>
-      user?.email_confirmed_at && !user.is_anonymous && matches(user.email);
-    if (["password", "send", "verify"].includes(action)) {
-      const invalid = () =>
-        fail(
-          401,
-          "Sign-in failed. Check your email and password or request a fresh code.",
-        );
-      if (!matches(email)) {
-        if (action === "send") return res.json({ ok: true });
-        invalid();
+    const allowed = user => user?.email_confirmed_at && !user.is_anonymous && matches(user.email);
+    const expired = () => {
+      setCookie("", 0);
+      fail(401, "Your sign-in expired. Start again with your email.");
+    };
+    const throttled = error => {
+      if (error?.status === 429) {
+        res.setHeader("Retry-After","60");
+        fail(429,"Too many attempts. Wait a minute and try again.");
       }
-      const address = email.trim().toLowerCase();
-      if (action === "send") {
-        const { error } = await auth.signInWithOtp({
-          email: address,
-          options: {
-            // Only the configured owner can reach this branch.
-            shouldCreateUser: true,
-            emailRedirectTo: "https://rupak-design.vercel.app/studio/",
-          },
+    };
+    // Only use the configured owner's existing account. No implicit registration.
+    if (action === "send") {
+      if (matches(email)) {
+        const {error} = await auth.signInWithOtp({
+          email: owner.trim().toLowerCase(), options:{shouldCreateUser:false}
         });
-        if (error)
-          fail(
-            error.status === 429 ? 429 : 400,
-            "Unable to send a code. Wait a minute, check Supabase mail settings or use your password.",
-          );
-        return res.json({ ok: true });
+        throttled(error);
+        if (error) fail(503,"Email delivery is unavailable. Please try again later.");
       }
-      if (
-        action === "verify" &&
-        (typeof code !== "string" || !/^\d{6,10}$/.test(code))
-      )
-        invalid();
-      if (
-        action === "password" &&
-        (typeof password !== "string" || !password || password.length > 256)
-      )
-        invalid();
-      const { data, error } =
-        action === "password"
-          ? await auth.signInWithPassword({ email: address, password })
-          : await auth.verifyOtp({
-              email: address,
-              token: code,
-              type: "email",
-            });
-      if (error || !data?.session?.access_token || !allowed(data.user))
-        invalid();
-      setCookie(
-        data.session.access_token,
-        Math.min(3600, data.session.expires_in || 3600),
-      );
-      return res.json({ ok: true });
+      return res.json({ok:true});
     }
-    const unauth = () => fail(401, "Unlock the studio again to continue.");
-    if (!token) unauth();
-    const { data, error } = await auth.getUser(token);
-    if (error || !allowed(data?.user)) unauth();
-    if (action === "setPassword") {
-      if (
-        typeof password !== "string" ||
-        password.length < 12 ||
-        password.length > 128 ||
-        !password.trim()
-      )
-        fail(400, "Use 12–128 characters for your new password.");
-      // The session stays in an HttpOnly cookie. Update only the verified user.
-      const endpoint = new URL("/auth/v1/user", url.trim());
-      if (endpoint.protocol !== "https:")
-        fail(503, "Check the Studio configuration.");
-      const result = await fetch(endpoint, {
-        method: "PUT",
-        redirect: "error",
-        cache: "no-store",
-        headers: {
-          apikey: key.trim(),
-          Authorization: "Bearer " + token,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ password }),
-        signal: AbortSignal.timeout(12000),
+    const label = "ru.b Studio";
+    const factors = user => (user.factors || []).filter(f => f.factor_type === "totp");
+    const verified = user => factors(user).filter(f => f.status === "verified");
+    const factorPath = id => {
+      if (!/^[0-9a-f-]{36}$/i.test(id)) fail(502,"Invalid authenticator response.");
+      return "/factors/" + id;
+    };
+    // Supabase Auth MFA REST calls stay server-side, using only the current user's JWT.
+    async function mfa(jwt,path,body,method="POST") {
+      const endpoint = new URL("/auth/v1"+path,url.trim());
+      if (endpoint.protocol !== "https:") fail(503,"Studio configuration unavailable.");
+      const r = await fetch(endpoint,{
+        method, redirect:"error",cache:"no-store",signal:AbortSignal.timeout(12000),
+        headers:{apikey:key.trim(),Authorization:"Bearer "+jwt,"Content-Type":"application/json"},
+        body:JSON.stringify(body)
       });
-      const response = await result.json().catch(() => ({}));
-      if (result.status === 401) unauth();
-      if (!result.ok) {
-        if (response.error_code === "same_password")
-          fail(400, "Choose a password different from your current one.");
-        if (result.status === 429)
-          fail(429, "Wait a minute before trying again.");
-        if (response.error_code === "weak_password")
-          fail(
-            400,
-            "Choose a stronger password with letters, numbers and symbols.",
-          );
-        fail(
-          400,
-          "Password update failed. Sign in with a fresh email code and try again.",
-        );
+      throttled(r);
+      if (r.status===401) expired();
+      if (!r.ok) {
+        if (path.endsWith("/verify") && [400,403,422].includes(r.status))
+          fail(422,"Code not accepted. Try the next code from Microsoft Authenticator.");
+        fail(503,"Authenticator unavailable. Check Supabase TOTP settings and try again.");
       }
-      if (response.id !== data.user.id)
-        fail(502, "Could not confirm the password update.");
-      return res.json({ ok: true });
+      return method==="DELETE"?null:r.json();
     }
+    if (action === "verify") {
+      const invalid = () => fail(422,"Check your email address and use the latest email code.");
+      if (!matches(email) || typeof code!=="string" || !/^\d{6,10}$/.test(code)) invalid();
+      const {data,error} = await auth.verifyOtp({email:owner.trim().toLowerCase(),token:code,type:"email"});
+      throttled(error);
+      if (error || !data?.session?.access_token || !allowed(data.user)) invalid();
+      const jwt=data.session.access_token;
+      const fresh=await auth.getUser(jwt);
+      if (fresh.error || !allowed(fresh.data.user)) expired();
+      const user=fresh.data.user;
+      let qr;
+      if (!verified(user).length) {
+        // Only clean up this Studio's interrupted setup. Never remove verified factors.
+        for(const f of factors(user).filter(f=>f.status==="unverified" && f.friendly_name===label))
+          await mfa(jwt,factorPath(f.id),undefined,"DELETE");
+        const enrolled=await mfa(jwt,"/factors",{factor_type:"totp",friendly_name:label,issuer:"ru.b"});
+        const svg=enrolled.totp?.qr_code;
+        if (typeof svg!=="string" || !svg.includes("<svg")) fail(502,"Could not generate a setup code.");
+        qr="data:image/svg+xml;base64,"+Buffer.from(svg).toString("base64");
+      }
+      setCookie(jwt,Math.min(300,data.session.expires_in||300));
+      return res.json({step:"totp",qr});
+    }
+    if (!token) expired();
+    async function identity(jwt) {
+      const {data,error}=await auth.getUser(jwt);
+      if (error || !allowed(data?.user)) expired();
+      const checked=await auth.getClaims(jwt);
+      const claims=checked.data?.claims;
+      if (checked.error || !claims || claims.sub!==data.user.id ||
+          !claims.amr?.some(a=>a.method==="otp" || a.method==="magiclink")) expired();
+      return {user:data.user,aal:claims.aal};
+    }
+    const {user,aal}=await identity(token);
+    if (action==="totp") {
+      if (aal!=="aal1") expired();
+      if (typeof code!=="string" || !/^\d{6}$/.test(code)) fail(422,"Enter six digits.");
+      const active=verified(user);
+      const factor=active.find(f=>f.friendly_name===label) || active[0] ||
+        factors(user).find(f=>f.status==="unverified" && f.friendly_name===label);
+      if (!factor) expired();
+      const path=factorPath(factor.id);
+      const challenge=await mfa(token,path+"/challenge",{});
+      const session=await mfa(token,path+"/verify",{challenge_id:challenge.id,code});
+      if (!session.access_token) expired();
+      const next=await identity(session.access_token);
+      if (next.aal!=="aal2" || next.user.id!==user.id ||
+          !verified(next.user).some(f=>f.id===factor.id)) expired();
+      setCookie(session.access_token,Math.min(3600,session.expires_in||3600));
+      return res.json({ok:true});
+    }
+    if (aal!=="aal2" || !verified(user).length) expired();
     if (action === "musicPart") return res.json(await musicPart(req.body));
     if (action === "publishMusic") return res.json(await publishMusic(req.body));
     if (action === "inbox") {

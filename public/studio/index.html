@@ -7,7 +7,7 @@
     <meta name="referrer" content="no-referrer" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob:; connect-src 'self'; base-uri 'none'; form-action 'none'"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; base-uri 'none'; form-action 'none'"
     />
     <link
       rel="icon"
@@ -23,103 +23,55 @@
     <script src="/studio/bridge.js"></script>
     <div class="halo"></div>
     <header>
-      <a href="/">ru.b</a><span>Project studio</span
-      ><button id="lock" hidden>Lock studio ↗</button>
+      <a href="/">ru.b</a><span>Private studio</span
+      ><button id="lock" hidden>Lock studio</button>
     </header>
     <main>
       <section id="gate">
-        <div class="orbit" aria-hidden="true">
-          <i>✳</i><i>◩</i><i>✦</i><i>◒</i>
+        <div class="art" aria-hidden="true">
+          <div class="orbit"><i>✳</i><i>♬</i><i>✦</i><i>↗</i></div>
+          <img src="/portrait-still.webp" alt="" class="portrait">
+          <span class="signature">Rupak Bera</span>
         </div>
         <form id="login" method="post">
-          <small>RUPAK BERA &nbsp; / &nbsp; PRIVATE</small>
-          <h1>Welcome back.</h1>
-          <p>First visit? Use an email code to set your password.</p>
-          <div class="modes" role="group" aria-label="Sign-in method">
-            <button type="button" id="pwMode" aria-pressed="false">
-              Password
-            </button>
-            <button type="button" id="otpMode" aria-pressed="true">
-              Email code
-            </button>
-          </div>
-          <label
-            >Email address<input
-              type="email"
-              id="email"
-              autocomplete="username"
-              required
-              maxlength="254"
-              placeholder="you@example.com"
-          /></label>
-          <label id="passwordField" hidden
-            >Password<input
-              type="password"
-              id="password"
-              disabled
-              required
-              autocomplete="current-password"
-              maxlength="256"
-          /></label>
-          <label id="codeField" hidden
-            >One-time code<input
-              type="text"
-              inputmode="numeric"
-              pattern="[0-9]{6,10}"
-              id="code"
-              autocomplete="one-time-code"
-              disabled
-              maxlength="10"
-          /></label>
+          <small class="eyebrow">PRIVATE ACCESS</small>
+          <h1 id="title">Welcome back.</h1>
+          <p id="hint"></p>
+          <div class="steps"><span id="one">01 &nbsp; Email</span><span id="two">02 &nbsp; Authenticator</span></div>
+          <label id="address">Email address
+            <input type="email" id="email" autocomplete="username" required maxlength="254" placeholder="you@example.com">
+          </label>
+          <img id="qr" hidden alt="Scan this QR code with Microsoft Authenticator" referrerpolicy="no-referrer">
+          <label id="codeField" hidden><span id="codeName">Email code</span>
+            <input type="text" inputmode="numeric" id="code" autocomplete="one-time-code" disabled>
+          </label>
           <button class="primary" id="sign">Send email code ↗</button>
           <button id="resend" type="button" hidden>Send another code</button>
-          <p class="note" id="hint">
-            Use the email address registered for this Studio.
-          </p>
+          <button id="restart" type="button" hidden>Start over</button>
+          <p id="loginStatus" role="status"></p>
         </form>
       </section>
       <section id="desk" hidden>
-        <details id="security">
-          <summary>Set or change password</summary>
-          <form id="passwordForm" method="post">
-            <input
-              type="email"
-              id="accountEmail"
-              autocomplete="username"
-              readonly
-              hidden
-            />
-            <label
-              >New password
-              <input
-                id="newPassword"
-                type="password"
-                required
-                minlength="12"
-                maxlength="128"
-                autocomplete="new-password"
-              />
-            </label>
-            <label
-              >Confirm new password
-              <input
-                id="confirmPassword"
-                type="password"
-                required
-                minlength="12"
-                maxlength="128"
-                autocomplete="new-password"
-              />
-            </label>
-            <p class="note">
-              Use 12–128 characters. This changes your password for this
-              Supabase account.
-            </p>
-            <button class="primary" id="savePassword">Save password</button>
-            <p role="status" id="passwordStatus"></p>
-          </form>
-        </details>
-        <details id="musicPanel">
+        <div class="identity">
+          <img src="/portrait-still.webp" alt="">
+          <div><small>RUPAK BERA</small><h1>My studio</h1></div>
+          <span class="seal">Two-step verified</span>
+        </div>
+        <nav id="tools" aria-label="Studio tools">
+          <button data-panel="projects" aria-pressed="true">Projects <span id="total"></span></button>
+          <button data-panel="musicPanel" aria-pressed="false">Music &amp; credits</button>
+          <button data-panel="inbox" aria-pressed="false">Inbox</button>
+          <button data-panel="account" aria-pressed="false">Account</button>
+        </nav>
+        <section id="account" hidden>
+          <small class="eyebrow">SIGN-IN METHODS</small>
+          <h2>Account security</h2>
+          <div class="method"><b>01</b><div>Email code<p id="accountEmail"></p></div></div>
+          <div class="method"><b>02</b><div>Authenticator app<p>Use the six-digit code from your paired app each time you sign in.</p></div></div>
+          <p class="note">Keep your paired phone available. If you lose access, recover the factor through Supabase Auth before signing in again.</p>
+          <button id="signout">Sign out of this device ↗</button>
+        </section>
+        <details id="musicPanel" hidden>
           <summary>Music &amp; credits</summary>
           <form id="musicForm">
             <label id="musicDrop" style="display:grid;gap:12px;border:1px dashed #7494b0;border-radius:14px;padding:20px;cursor:pointer">
@@ -136,7 +88,7 @@
             <p role="status" id="musicStatus"></p>
           </form>
         </details>
-        <details id="inbox">
+        <details id="inbox" hidden>
           <summary>Inbox</summary>
           <div class="bar">
             <button type="button" id="refreshMail">Refresh</button>
@@ -145,8 +97,8 @@
           <div id="mailList"></div>
           <button type="button" id="olderMail" hidden>Older messages</button>
         </details>
-        <div class="bar">
-          <h1>Projects</h1>
+        <section id="projects"><div class="bar">
+          <h2>Project editor</h2>
           <select aria-label="Choose project" id="which"></select>
         </div>
         <div class="split">
@@ -210,6 +162,7 @@
             <img id="cover" alt="Cover preview" hidden />
           </aside>
         </div>
+        </section>
       </section>
       <div id="status" role="status" hidden></div>
     </main>
